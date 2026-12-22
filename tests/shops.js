@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:900,height:500}});
+p.on('console',m=>{if(m.type()=='error'||m.type()=='warning')console.log(m.text().slice(0,400))});p.on('pageerror',e=>console.log('PE',e.stack.slice(0,600)));
+let t=Date.now();await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForFunction('window.__g',{timeout:60000});console.log('load ms',Date.now()-t);
+console.log(await p.evaluate(()=>{const g=__g;return JSON.stringify([g.STAT(),g.HOME,g.KOL,g.VILLA,g.WARE,g.CAGE,Object.entries(g.DRIVE).map(([k,v])=>[k,Math.round(g.plen(v[0]))]),g.PR.size])}));
+await p.click('#cardB');await p.waitForTimeout(300);await p.click('#cardB');
+console.log(await p.evaluate(()=>{const g=__g,D=MAPD;return [[-395,-264],[-1851,-537],[496,-7923],[-431,-208],[-389,-444]].map(([x,z])=>{const X=x+D.ox,Z=z+D.oz;return x+','+z+': '+g.blds.map(b=>{let d=1e9;for(let i=0;i<b.N;i++){const j=(i+1)%b.N,dx=b.X[j]-b.X[i],dz=b.Z[j]-b.Z[i],t=Math.max(0,Math.min(1,((X-b.X[i])*dx+(Z-b.Z[i])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(b.X[i]+dx*t-X,b.Z[i]+dz*t-Z))}return[d,b]}).sort((a,b)=>a[0]-b[0]).slice(0,3).map(([d,b])=>[d.toFixed(0)+'m',b.id,b.kind,b.ht,b.ar|0,(b.cx-D.ox)|0,(b.cz-D.oz)|0,b.nm].join('/')).join('  ')}).join('\n')}));
+await p.evaluate(()=>{__g.P.safe=1e9;__g.M.timer=9999;__g.setCam('fp')});
+const X=await p.evaluate(()=>{const g=__g,D=MAPD,o=[],f=(n,s,d=11,k=3)=>{const x=s.x+Math.cos(s.a)*d-Math.sin(s.a)*k,z=s.z+Math.sin(s.a)*d+Math.cos(s.a)*k;o.push([n,x-D.ox,z-D.oz,s.x-D.ox,s.z-D.oz])};
+ f('j2',g.SHB.find(s=>/שווארמה שאולי/.test(s.n)),14,5);const m=g.blds.find(b=>b.ar>15000&&b.kind==='mall');f('j3',g.mallWalls(m)[0],30,8);
+ const c={};for(const s of g.SHB){const k=Math.floor(s.x/60)+','+Math.floor(s.z/60);(c[k]=c[k]||[]).push(s)}const t=Object.values(c).sort((a,b)=>b.length-a.length);f('j4',t[1][0],10,8);f('j6',t[2][0],9,8);f('j7',t[4][0],8,7);
+ const q=[...g.BUSN.keys()].map(q=>[Math.hypot(q.x-g.HOME.x,q.y-g.HOME.y),q]).sort((a,b)=>a[0]-b[0])[1][1],e=q.a+Math.PI/2*-q.sd;o.push(['j8',q.x/8+Math.cos(e)*8+Math.cos(q.a)*4-D.ox,q.y/8+Math.sin(e)*8+Math.sin(q.a)*4-D.oz,q.x/8-D.ox,q.y/8-D.oz]);return o});
+const V=[['j1',-335,-222,-395,-255],...X];
+for(const[n,x,z,tx,tz]of V){await p.evaluate(([x,z,tx,tz])=>{const g=__g,D=MAPD;g.clr();g.P.x=(x+D.ox)*8;g.P.y=(z+D.oz)*8;g.setYaw(Math.atan2(tz-z,tx-x));g.setPitch(.05)},[x,z,tx,tz]);await p.waitForTimeout(1300);await p.screenshot({path:'tests/out/'+n+'.png'})}
+await p.click('#mapBtn');await p.waitForTimeout(300);for(let i=0;i<2;i++)await p.click('#mapP').catch(()=>{});await p.waitForTimeout(300);await p.screenshot({path:'tests/out/j5.png'});console.log(await p.evaluate(()=>JSON.stringify([__g.SGN.nf/6,__g.SGN.ns/6,__g.BUSN.size,__g.SHB.length,__g.STAT()])));
+await b.close()})()

@@ -1,0 +1,13 @@
+const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:500}});p.on("pageerror",e=>console.log("PE",e.stack.slice(0,500)));p.on("console",m=>{if(m.type()=="error")console.log(m.text().slice(0,300))});await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForFunction("window.__g",{timeout:60000});await p.click("#cardB");await p.waitForTimeout(300);await p.click("#cardB");await p.evaluate(()=>__g.skipBal());await p.evaluate(()=>{__g.P.safe=1e9});
+console.log(await p.evaluate(()=>{const g=__g,o=[],dt=1/30;const step=n=>{for(let i=0;i<n;i++)g.update(dt)};const card=()=>{for(let k=0;k<3&&!document.getElementById('card').hidden;k++)document.getElementById('cardB').click()};
+ const real=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;g.P.safe=1e9;
+ // bot drives mission 0 along the navigation line
+ const c=g.cars.find(c=>c.mine);g.P.x=c.x;g.P.y=c.y+8;g.M.ate=true;g.driveWork(0);g.toggleCar();const K=(k,d)=>dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:k}));K('KeyW',1);
+ let t=0,mx=0,off=0,tr=[],ms=0;const adiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+ while(g.M.i===0&&g.M.ph==='drive'&&t<900){const C=g.P.car;if(!C){o.push('car lost at cp '+g.M.cp);break}C.hp=1e9;C.burn=0;const m=g.M.marker,pt=g.pathBetween(C,m);let L=60+Math.abs(C.sp)*.35,q=pt[pt.length-1];for(let i=1;i<pt.length;i++){const d=Math.hypot(pt[i][0]-pt[i-1][0],pt[i][1]-pt[i-1][1]);if(d>=L){q=[pt[i-1][0]+(pt[i][0]-pt[i-1][0])*L/d,pt[i-1][1]+(pt[i][1]-pt[i-1][1])*L/d];break}L-=d}
+  const e=adiff(C.a,Math.atan2(q[1]-C.y,q[0]-C.x));K('KeyA',e<-.06);K('KeyD',e>.06);K('KeyW',C.sp<90||Math.abs(e)<.5&&C.sp<300);K('KeyS',Math.abs(e)>.7&&C.sp>110);
+  const s=performance.now();for(let k=0;k<3;k++)g.update(dt);ms+=performance.now()-s;t+=3*dt;mx=Math.max(mx,g.enemies.length);if(g.tAt(C.x,C.y)!==1)off+=.1;if(g.M.cp!==window.LC){window.LC=g.M.cp;o.push('cp '+g.M.cp+' t '+t.toFixed(0))}if(Math.abs(C.sp)<15&&t-(window.LS||-9)>8){window.LS=t;o.push('  slow t '+t.toFixed(0)+' at '+[(C.x/8-MAPD.ox)|0,(C.y/8-MAPD.oz)|0]+' tile '+g.tAt(C.x,C.y)+' near cars '+g.cars.filter(c=>c!==C&&Math.hypot(c.x-C.x,c.y-C.y)<80).map(c=>[c.ai,c.gang?'gang':'',Math.round(c.sp)].join('/')))}tr.push(g.cars.filter(c=>c.ai==='traffic').length)}
+ for(const k of['KeyW','KeyA','KeyS','KeyD'])K(k,0);
+ o.push('m0 '+g.M.ph+' cp '+g.M.cp+' in '+t.toFixed(0)+'s offroad '+off.toFixed(0)+'s timer '+g.M.timer.toFixed(0)+' maxEnemies '+mx+' traffic '+Math.min(...tr)+'-'+Math.max(...tr)+' ms/upd '+(ms/(t*30)).toFixed(2));
+  return o.join('\n')}));
+await b.close()})()
