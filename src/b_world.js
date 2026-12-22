@@ -81,6 +81,7 @@ const PF={tree:(x,z,o)=>tree(x,z,o.q),
  bus:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),g=col('#3b4147'),q=o.q,B=(u,v,y,su,sy,sv,k)=>boxR(x+c*u-s*v*q,y,z+s*u+c*v*q,su,sy,sv,a,k);for(const k of[-2.1,2.1]){B(k,.6,1.25,.1,2.5,.1,g);B(k,-.7,1.25,.1,2.5,.1,g)}B(0,0,2.62,4.7,.5,1.7,col('#123f7c'));B(0,0,2.9,4.9,.08,1.9,col('#d9dcdf'));B(0,.62,1.35,4.1,1.8,.05,col('#9fc0cc'));B(-2.1,-.05,1.35,.08,1.9,1.2,col('#c8342a'));B(-2.15,-.05,1.35,.03,1.7,1,col('#f0e2b0'));B(.3,.25,.5,3,.09,.5,col('#8a5a34'));for(const k of[-.9,1.5])B(k,.25,.24,.1,.48,.4,g);B(2.9,0,1.5,.09,3,.09,g);B(2.9,0,2.75,.1,.66,.9,col('#f4c81c'));for(let k=-4;k<4;k++)B(k*1.5+.75,-1.35,.05,1.5,.12,.2,col(k&1?'#f0ede4':'#c22a24'))},
  sig:(x,z,o)=>{bxp(x,0,z,.14,3.4,.14,IR);bxp(x,3,z,.36,1.05,.36,col('#1d1f21'));for(const[k,c]of[[3.78,'#e0382c'],[3.46,'#5a4a18'],[3.14,'#1c4a2a']])bxp(x,k,z,.42,.2,.42,col(c))},
  pyl:(x,z)=>{const c=col('#8d9296'),h=30;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const a=[x+i*3,0,z+j*3],b=[x+i*.5,h,z+j*.5];quad([a[0]-.14,0,a[2]],[a[0]+.14,0,a[2]],[b[0]+.1,h,b[2]],[b[0]-.1,h,b[2]],[0,0,j],c);quad([a[0],0,a[2]-.14],[a[0],0,a[2]+.14],[b[0],h,b[2]+.1],[b[0],h,b[2]-.1],[i,0,0],c)}for(const[y,w]of[[7,4.8],[14,3.6],[20,2.6]])for(const k of[-1,1]){bxp(x,y,z+k*w/2,w,.14,.1,c);bxp(x+k*w/2,y,z,.1,.14,w,c)}for(const[y,w]of[[21,12],[25,9],[29,6]])bxp(x,y,z,w,.3,.3,c)},
+ gan:(x,z,o)=>{const a=o.a+Math.PI/2,c=Math.cos(a),s=Math.sin(a),h=o.w/2+1.6;for(const k of[-h,h])boxR(x+c*k,3.6,z+s*k,.32,7.2,.32,a,col('#8b9094'));boxR(x,7.1,z,h*2,.28,.28,a,col('#8b9094'));boxR(x,6.6,z,o.w+.2,2.3,.16,a,col('#e8e8e4'))},
  sign:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a);for(const k of[-1.5,1.5])boxR(x+c*k,1.9,z+s*k,.14,3.8,.14,a,col('#7d8286'));boxR(x,4.4,z,4.2,2.2,.12,a,col(o.q===2?'#1d4f9a':'#1f6a3c'));boxR(x,4.4,z,4,2,.16,a,col('#e8e8e4'));boxR(x,4.4,z,3.8,1.8,.2,a,col(o.q===2?'#1d4f9a':'#1f6a3c'))},
  gas:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),B=(u,v,y,su,sy,sv,k)=>boxR(x+c*u-s*v,y,z+s*u+c*v,su,sy,sv,a,k);const w=o.q==='#f2c51c'?25:15;B(0,0,5.2,w,.9,9,col('#e8e8e4'));B(0,0,5.2,w+.1,.35,9.1,col(o.q));for(const u of w>20?[-10,-3.4,3.4,10]:[-5,5])B(u,0,2.4,.4,4.8,.4,col('#c8ccd0'));for(const u of w>20?[-7,0,7]:[-3,3]){B(u,0,.1,3,.2,1.2,col('#b8b4aa'));for(const k of[-.7,.7]){B(u+k,0,.95,.6,1.6,.5,col(o.q));B(u+k,.26,1.35,.4,.3,.04,col('#1b2228'))}}},
  aq:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),st=col('#b59a6c'),L=o.q;boxR(x-c*L/2,2.3,z-s*L/2,1.5,4.6,2.6,a,st);for(const[k,h]of[[.38,.7],[.27,1.25],[.13,1.6]])for(const e of[-1,1])boxR(x+c*e*L*k,4.6+h/2+.3,z+s*e*L*k,L*.13,1.9-h*.55,2.6,a,st);boxR(x,6.9,z,L+.1,1.5,2.8,a,mix3(st,1.06));boxR(x,7.9,z,L+.1,.6,.4,a,st)},
@@ -94,11 +95,13 @@ const BUSN=new Map(),FIX=new Map(); // things with a fixed place in the data
  for(const f of MD.aq){const p=pairs(f),c=cumul(p),L=c[c.length-1],n=Math.round(L/44);for(let i=0;i<n;i++){const q=ptOn(p,c,L*(i+.5)/n);put(q.x,q.y,'aq',0,L/n*S,q.a);const l=ptOn(p,c,L*i/n);const key=Math.floor(l.y/T)*MW+Math.floor(l.x/T);if(!solid(map[key]))map[key]=COL}}
  {const p=twr(-2183,-6603);put(p.x,p.y,'amph',0,0,0)}
  // blue and green road-number signs beside the big roads
+ // boards over the way to work: board text, width in metres
+ for(const[x,z,t,w]of[[-1930,-1090,'↑ כביש 2 · חיפה',9,0],[331,-6130,'↗ אור עקיבא · קיסריה   500 מ׳',15,0],[262,-6770,'↗ יציאה: אור עקיבא · קיסריה',15,0],[118,-7240,'קיסריה ←   → אור עקיבא',12,0],[-130,-7582,'↑ קיסריה · קולינה',9,0]]){const g=twr(x,z),q=nearRoad(g.x,g.y,5,2);put(q.x,q.y,'gan',0,t,q.a+(q.e.one<0?Math.PI:0));FIX.get(Math.floor(q.y*S/CS)*64+Math.floor(q.x*S/CS)).at(-1).w=w}
  let run={};for(const e of ED)if(e.ref&&e.cl<2&&e.len>300){const k=e.ref+'|'+e.one;run[k]=(run[k]??5e3)+e.len;if(run[k]<5600)continue;run[k]=0;const p=ptOn(e.p,e.c,e.len*.5),a=p.a+(e.one<0?Math.PI:0),q=right(p,a,e.w*4+22);if(solid(tAt(q.x,q.y))||tAt(q.x,q.y)===ROAD)continue;put(q.x,q.y,'sign',0,e.ref,a+Math.PI/2);}}
 /* the things of one chunk are placed once, always the same way, and stay for the rest of the game */
 function propsOf(c){if(c.p)return;c.p=[];const x0=c.x-CS/2,z0=c.z-CS/2,key=Math.floor(z0/CS)*64+Math.floor(x0/CS);
  const put=(x,y,f,k,q,a)=>{const i=Math.floor(y/T)*MW+Math.floor(x/T);if(x<0||y<0||x>=MW*T||y>=MH*T)return;const o={x,y,k,f,q,a,ck:c,s:0,n:0};c.p.push(o);if(!PR.has(i))PR.set(i,[]);PR.get(i).push(o);if(k==='solid')map[i]=TREE};
- for(const o of FIX.get(key)||[]){const n=c.p.length;put(o.x,o.y,o.f,o.k,o.q,o.a);if(c.p[n])c.p[n].nm=o.nm}
+ for(const o of FIX.get(key)||[]){const n=c.p.length;put(o.x,o.y,o.f,o.k,o.q,o.a);if(c.p[n]){c.p[n].nm=o.nm;c.p[n].w=o.w}}
  const es=new Set();for(let j=0;j<2;j++)for(let i=0;i<2;i++)for(const[e]of SG.get((Math.floor(z0*8/GC+.5)+j)*1000+Math.floor(x0*8/GC+.5)+i)||[])es.add(e);
  const mine=p=>p.x*S>=x0&&p.x*S<x0+CS&&p.y*S>=z0&&p.y*S<z0+CS;
  for(const i of es){const e=ED[i];if(e.cl>7)continue;
@@ -110,7 +113,7 @@ function propsOf(c){if(c.p)return;c.p=[];const x0=c.x-CS/2,z0=c.z-CS/2,key=Math.
 function propsNear(x,y,m){x*=S;y*=S;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i*m,b=y+j*m;if(a>=0&&b>=0&&a<MD.w&&b<MD.h)propsOf(ckOf(a,b))}}
 for(const b of blds)ckOf(clamp(b.cx,0,MD.w-1),clamp(b.cz,0,MD.h-1)).b.push(b);
 function buildChunk(c){propsOf(c);SV.length=0;const add=(o,f)=>{o.ck=c;o.s=SV.length/9;f();o.n=SV.length/9-o.s};
- for(const b of c.b)if(!b.gone&&!b.cell)add(b,()=>bldGeo(b));const L=c.p.filter(o=>!o.dead),far=o=>o.f==='gas'||o.f==='aq'||o.f==='pyl'||o.f==='amph'||o.f==='sign',one=o=>add(o,()=>PF[o.f](o.x*S,o.y*S,o));
+ for(const b of c.b)if(!b.gone&&!b.cell)add(b,()=>bldGeo(b));const L=c.p.filter(o=>!o.dead),far=o=>o.f==='gas'||o.f==='aq'||o.f==='pyl'||o.f==='amph'||o.f==='sign'||o.f==='gan',one=o=>add(o,()=>PF[o.f](o.x*S,o.y*S,o));
  const R1=[],R2=[];let k=0;for(const o of L)(far(o)||o.f==='tree'&&k++%3===0?R1:R2).push(o);R1.forEach(one);c.nf=SV.length/9;R2.forEach(one);c.n=SV.length/9;
  const f=new Float32Array(SV);SV.length=0;c.r=91;for(let i=0;i<f.length;i+=9)c.r=Math.max(c.r,Math.hypot(f[i]-c.x,f[i+2]-c.z));c.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW)}
 /* what stands out over the fog from far away: the towers and the chimneys of the power station */

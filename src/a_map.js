@@ -29,8 +29,10 @@ function nearRoad(x,y,mw=0,far=4){const cx=Math.floor(x/GC),cy=Math.floor(y/GC);
 function ptOn(p,c,s){s=clamp(s,0,c[c.length-1]);let k=1;while(k<c.length-1&&c[k]<s)k++;const a=p[k-1],b=p[k],l=c[k]-c[k-1]||1,t=(s-c[k-1])/l;return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
 /* best drive between two places; driving against a one-way street is possible but expensive */
 const SPD=[.62,.68,.75,.82,.9,1,1.1,1.25,1.4,1.5];
+// the roundabouts on the way to work are driven the right way round, never cut
+for(const e of ED){const m=ptOn(e.p,e.c,e.len/2);e.rb=e.one&&e.len<900&&[[38,-7605],[-113,-7580],[-903,-7397]].some(([x,z])=>Math.hypot(m.x/8-MD.ox-x,m.y/8-MD.oz-z)<48)}
 function pathBetween(A,B){const p=nearRoad(A.x,A.y,0,12),q=nearRoad(B.x,B.y,0,12);if(!p||!q)return[[A.x,A.y],[B.x,B.y]];
- const cost=(e,l,dir)=>l*(e.one&&e.one!==dir?4:1)*(e.rt?.6:SPD[e.cl]),n=ND.length,D=new Float64Array(n).fill(1e12),V=new Array(n),done=new Uint8Array(n);
+ const cost=(e,l,dir)=>l*(e.one&&e.one!==dir?4:1)*(e.rt?.6:SPD[e.cl])+(e.rb&&e.one!==dir&&l>1?2000:0),n=ND.length,D=new Float64Array(n).fill(1e12),V=new Array(n),done=new Uint8Array(n);
  const H=[],push=(d,u)=>{let i=H.length;H.push([d,u]);while(i){const j=(i-1)>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let j=i*2+1;if(j>=H.length)break;if(j+1<H.length&&H[j+1][0]<H[j][0])j++;if(H[i][0]<=H[j][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}}return r};
  const cut=(e,s0,s1)=>{const o=[ptOn(e.p,e.c,s0)].map(v=>[v.x,v.y]),k=[];for(let i=0;i<e.p.length;i++)if(e.c[i]>Math.min(s0,s1)&&e.c[i]<Math.max(s0,s1))k.push(e.p[i]);if(s1<s0)k.reverse();const z=ptOn(e.p,e.c,s1);return[...o,...k,[z.x,z.y]]};
  let bestC=1e12,bestN=-1;if(p.e===q.e)bestC=cost(p.e,Math.abs(q.s-p.s),q.s>p.s?1:-1);

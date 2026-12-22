@@ -138,8 +138,10 @@ function nearRoad(x,y,mw=0,far=4){const cx=Math.floor(x/GC),cy=Math.floor(y/GC);
 function ptOn(p,c,s){s=clamp(s,0,c[c.length-1]);let k=1;while(k<c.length-1&&c[k]<s)k++;const a=p[k-1],b=p[k],l=c[k]-c[k-1]||1,t=(s-c[k-1])/l;return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
 /* best drive between two places; driving against a one-way street is possible but expensive */
 const SPD=[.62,.68,.75,.82,.9,1,1.1,1.25,1.4,1.5];
+// the roundabouts on the way to work are driven the right way round, never cut
+for(const e of ED){const m=ptOn(e.p,e.c,e.len/2);e.rb=e.one&&e.len<900&&[[38,-7605],[-113,-7580],[-903,-7397]].some(([x,z])=>Math.hypot(m.x/8-MD.ox-x,m.y/8-MD.oz-z)<48)}
 function pathBetween(A,B){const p=nearRoad(A.x,A.y,0,12),q=nearRoad(B.x,B.y,0,12);if(!p||!q)return[[A.x,A.y],[B.x,B.y]];
- const cost=(e,l,dir)=>l*(e.one&&e.one!==dir?4:1)*(e.rt?.6:SPD[e.cl]),n=ND.length,D=new Float64Array(n).fill(1e12),V=new Array(n),done=new Uint8Array(n);
+ const cost=(e,l,dir)=>l*(e.one&&e.one!==dir?4:1)*(e.rt?.6:SPD[e.cl])+(e.rb&&e.one!==dir&&l>1?2000:0),n=ND.length,D=new Float64Array(n).fill(1e12),V=new Array(n),done=new Uint8Array(n);
  const H=[],push=(d,u)=>{let i=H.length;H.push([d,u]);while(i){const j=(i-1)>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let j=i*2+1;if(j>=H.length)break;if(j+1<H.length&&H[j+1][0]<H[j][0])j++;if(H[i][0]<=H[j][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}}return r};
  const cut=(e,s0,s1)=>{const o=[ptOn(e.p,e.c,s0)].map(v=>[v.x,v.y]),k=[];for(let i=0;i<e.p.length;i++)if(e.c[i]>Math.min(s0,s1)&&e.c[i]<Math.max(s0,s1))k.push(e.p[i]);if(s1<s0)k.reverse();const z=ptOn(e.p,e.c,s1);return[...o,...k,[z.x,z.y]]};
  let bestC=1e12,bestN=-1;if(p.e===q.e)bestC=cost(p.e,Math.abs(q.s-p.s),q.s>p.s?1:-1);
@@ -327,6 +329,7 @@ function signsOf(c){if(c.sg)return c.sg;const o=c.sg=[],add=(b,x,z,a,y,w,h,t,bg,
   if(b.kind==='mall')for(const q of mallWalls(b))add(b,q.x+Math.cos(q.a)*.52,q.z+Math.sin(q.a)*.52,q.a,b.ht-1.5,Math.min(q.l*.7,17)-.4,2.1,b.nm,'#16324a','#ffffff')}
  propsOf(c);for(const p of c.p){if(p.f==='bus'){const C=Math.cos(p.a+Math.PI/2)*-p.q,N=Math.sin(p.a+Math.PI/2)*-p.q,x=p.x*S,z=p.y*S,a=Math.atan2(N,C);add(p,x+C*.86,z+N*.86,a,2.62,4.3,.42,p.nm||'תחנת אוטובוס','#123f7c','#ffffff');for(const s of[0,1])add(p,x-N*2.9+(s?-C:C)*.07*0+Math.cos(p.a)*(s?-.07:.07),z+C*2.9+Math.sin(p.a)*(s?-.07:.07),p.a+(s?Math.PI:0),2.75,.86,.62,'BUS','#f4c81c','#1b1b1b','bus')}
   else if(p.f==='gas'){const yl=p.q==='#f2c51c',bg=yl?'#ffd21a':p.q,fg=yl?'#1b2f7a':'#ffffff',t=yl?'פז':p.nm||'דלק';for(let d=0;d<4;d++){const a=p.a+d*Math.PI/2,L=yl?25:15,o=d%2?4.62:L/2+.12;add(p,p.x*S+Math.cos(a)*o,p.y*S+Math.sin(a)*o,a,5.2,d%2?L:9,1,t,bg,fg,null,{big:1,lit:1})}}
+  else if(p.f==='gan')add(p,p.x*S-Math.cos(p.a)*.12,p.y*S-Math.sin(p.a)*.12,p.a+Math.PI,6.6,p.w,2.1,p.q,'#1d4f9a','#ffffff',null,{big:1,far:420});
   else if(p.f==='sign'){const a=p.a-Math.PI/2+Math.PI;for(const d of[0,1])add(p,p.x*S+Math.cos(a+d*Math.PI)*.12,p.y*S+Math.sin(a+d*Math.PI)*.12,a+d*Math.PI,4.4,3.7,1.7,'כביש '+p.q,p.q===2?'#1d4f9a':'#1f6a3c','#ffffff',null,{big:1})}}
  return o}
 const SGN={T:null,F:null,p:null,cell:new Map(),free:[],q:[],nf:0,ns:0,b:null,x:1e9,z:1e9,t:0},SCW=512,SCH=64;
@@ -377,7 +380,7 @@ function signInit(){const p=SGN.p=gl.createProgram();gl.attachShader(p,sh(gl.VER
  const tex=(cv)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t);if(cv)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cv);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,2048,2048,0,gl.RGB,gl.UNSIGNED_BYTE,null);if(cv)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,cv?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);return t};
  const cv=document.createElement('canvas');cv.width=cv.height=2048;const g=cv.getContext('2d');KL.forEach((k,i)=>{g.save();g.translate(i%4*512,(i>>2)*256);g.beginPath();g.rect(0,0,512,256);g.clip();paintFront(g,k,512,256);g.restore()});SGN.F=tex(cv);cv.width=cv.height=1;SGN.T=tex(null);SGN.cv=document.createElement('canvas');SGN.cv.width=SCW;SGN.cv.height=SCH;for(let i=0;i<128;i++)SGN.free.push(i)}
 function drawSigns(eye){if(!SGN.p)signInit();const near=BAL.on?560:touchUI?170:230;
- if(Math.hypot(eye[0]-SGN.x,eye[2]-SGN.z)>8||time>SGN.t){SGN.x=eye[0];SGN.z=eye[2];SGN.t=time+.4;const L=[];for(const c of CHK.values())if(c.buf&&Math.hypot(c.x-eye[0],c.z-eye[2])<near+c.r)for(const s of signsOf(c)){if(s.b&&(s.b.gone||s.b.cell||s.b.dead))continue;const d=Math.hypot(s.x-eye[0],s.z-eye[2]);if(d<near)L.push([s.w>6.6?d*.35:d,s])}L.sort((a,b)=>a[0]-b[0]);
+ if(Math.hypot(eye[0]-SGN.x,eye[2]-SGN.z)>8||time>SGN.t){SGN.x=eye[0];SGN.z=eye[2];SGN.t=time+.4;const L=[];for(const c of CHK.values())if(c.buf&&Math.hypot(c.x-eye[0],c.z-eye[2])<Math.max(near,420)+c.r)for(const s of signsOf(c)){if(s.b&&(s.b.gone||s.b.cell||s.b.dead))continue;const d=Math.hypot(s.x-eye[0],s.z-eye[2]);if(d<(s.far||near))L.push([s.far?d*.1:s.w>6.6?d*.35:d,s])}L.sort((a,b)=>a[0]-b[0]);
   const v=[],w=[],q=(o,x,z,a,y,W2,H2,u0,v0,u1,v1)=>{const rx=Math.sin(a)*W2/2,rz=-Math.cos(a)*W2/2,l=.72+.34*Math.max(0,(Math.cos(a)*SUN[0]+Math.sin(a)*SUN[2])/.73),A2=[x-rx,y-H2/2,z-rz,u0,v1,l],B=[x+rx,y-H2/2,z+rz,u1,v1,l],C2=[x+rx,y+H2/2,z+rz,u1,v0,l],D2=[x-rx,y+H2/2,z-rz,u0,v0,l];o.push(...A2,...B,...C2,...A2,...C2,...D2)};
   const keep=new Set(L.slice(0,120).map(o=>o[1]));let up=0;for(const[s,i]of SGN.cell)if(!keep.has(s)){SGN.cell.delete(s);SGN.free.push(i)}
   for(const s of keep){let i=SGN.cell.get(s);if(i===undefined){if(up>=(SGN.warm?14:120))continue;i=SGN.free.pop();if(i===undefined)break;up++;SGN.cell.set(s,i);paintSign(SGN.cv,s);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,SGN.T);gl.texSubImage2D(gl.TEXTURE_2D,0,i%4*SCW,(i>>2)*SCH,gl.RGB,gl.UNSIGNED_BYTE,SGN.cv);gl.activeTexture(gl.TEXTURE0)}
@@ -412,6 +415,7 @@ const PF={tree:(x,z,o)=>tree(x,z,o.q),
  bus:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),g=col('#3b4147'),q=o.q,B=(u,v,y,su,sy,sv,k)=>boxR(x+c*u-s*v*q,y,z+s*u+c*v*q,su,sy,sv,a,k);for(const k of[-2.1,2.1]){B(k,.6,1.25,.1,2.5,.1,g);B(k,-.7,1.25,.1,2.5,.1,g)}B(0,0,2.62,4.7,.5,1.7,col('#123f7c'));B(0,0,2.9,4.9,.08,1.9,col('#d9dcdf'));B(0,.62,1.35,4.1,1.8,.05,col('#9fc0cc'));B(-2.1,-.05,1.35,.08,1.9,1.2,col('#c8342a'));B(-2.15,-.05,1.35,.03,1.7,1,col('#f0e2b0'));B(.3,.25,.5,3,.09,.5,col('#8a5a34'));for(const k of[-.9,1.5])B(k,.25,.24,.1,.48,.4,g);B(2.9,0,1.5,.09,3,.09,g);B(2.9,0,2.75,.1,.66,.9,col('#f4c81c'));for(let k=-4;k<4;k++)B(k*1.5+.75,-1.35,.05,1.5,.12,.2,col(k&1?'#f0ede4':'#c22a24'))},
  sig:(x,z,o)=>{bxp(x,0,z,.14,3.4,.14,IR);bxp(x,3,z,.36,1.05,.36,col('#1d1f21'));for(const[k,c]of[[3.78,'#e0382c'],[3.46,'#5a4a18'],[3.14,'#1c4a2a']])bxp(x,k,z,.42,.2,.42,col(c))},
  pyl:(x,z)=>{const c=col('#8d9296'),h=30;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const a=[x+i*3,0,z+j*3],b=[x+i*.5,h,z+j*.5];quad([a[0]-.14,0,a[2]],[a[0]+.14,0,a[2]],[b[0]+.1,h,b[2]],[b[0]-.1,h,b[2]],[0,0,j],c);quad([a[0],0,a[2]-.14],[a[0],0,a[2]+.14],[b[0],h,b[2]+.1],[b[0],h,b[2]-.1],[i,0,0],c)}for(const[y,w]of[[7,4.8],[14,3.6],[20,2.6]])for(const k of[-1,1]){bxp(x,y,z+k*w/2,w,.14,.1,c);bxp(x+k*w/2,y,z,.1,.14,w,c)}for(const[y,w]of[[21,12],[25,9],[29,6]])bxp(x,y,z,w,.3,.3,c)},
+ gan:(x,z,o)=>{const a=o.a+Math.PI/2,c=Math.cos(a),s=Math.sin(a),h=o.w/2+1.6;for(const k of[-h,h])boxR(x+c*k,3.6,z+s*k,.32,7.2,.32,a,col('#8b9094'));boxR(x,7.1,z,h*2,.28,.28,a,col('#8b9094'));boxR(x,6.6,z,o.w+.2,2.3,.16,a,col('#e8e8e4'))},
  sign:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a);for(const k of[-1.5,1.5])boxR(x+c*k,1.9,z+s*k,.14,3.8,.14,a,col('#7d8286'));boxR(x,4.4,z,4.2,2.2,.12,a,col(o.q===2?'#1d4f9a':'#1f6a3c'));boxR(x,4.4,z,4,2,.16,a,col('#e8e8e4'));boxR(x,4.4,z,3.8,1.8,.2,a,col(o.q===2?'#1d4f9a':'#1f6a3c'))},
  gas:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),B=(u,v,y,su,sy,sv,k)=>boxR(x+c*u-s*v,y,z+s*u+c*v,su,sy,sv,a,k);const w=o.q==='#f2c51c'?25:15;B(0,0,5.2,w,.9,9,col('#e8e8e4'));B(0,0,5.2,w+.1,.35,9.1,col(o.q));for(const u of w>20?[-10,-3.4,3.4,10]:[-5,5])B(u,0,2.4,.4,4.8,.4,col('#c8ccd0'));for(const u of w>20?[-7,0,7]:[-3,3]){B(u,0,.1,3,.2,1.2,col('#b8b4aa'));for(const k of[-.7,.7]){B(u+k,0,.95,.6,1.6,.5,col(o.q));B(u+k,.26,1.35,.4,.3,.04,col('#1b2228'))}}},
  aq:(x,z,o)=>{const a=o.a,c=Math.cos(a),s=Math.sin(a),st=col('#b59a6c'),L=o.q;boxR(x-c*L/2,2.3,z-s*L/2,1.5,4.6,2.6,a,st);for(const[k,h]of[[.38,.7],[.27,1.25],[.13,1.6]])for(const e of[-1,1])boxR(x+c*e*L*k,4.6+h/2+.3,z+s*e*L*k,L*.13,1.9-h*.55,2.6,a,st);boxR(x,6.9,z,L+.1,1.5,2.8,a,mix3(st,1.06));boxR(x,7.9,z,L+.1,.6,.4,a,st)},
@@ -425,11 +429,13 @@ const BUSN=new Map(),FIX=new Map(); // things with a fixed place in the data
  for(const f of MD.aq){const p=pairs(f),c=cumul(p),L=c[c.length-1],n=Math.round(L/44);for(let i=0;i<n;i++){const q=ptOn(p,c,L*(i+.5)/n);put(q.x,q.y,'aq',0,L/n*S,q.a);const l=ptOn(p,c,L*i/n);const key=Math.floor(l.y/T)*MW+Math.floor(l.x/T);if(!solid(map[key]))map[key]=COL}}
  {const p=twr(-2183,-6603);put(p.x,p.y,'amph',0,0,0)}
  // blue and green road-number signs beside the big roads
+ // boards over the way to work: board text, width in metres
+ for(const[x,z,t,w]of[[-1930,-1090,'↑ כביש 2 · חיפה',9,0],[331,-6130,'↗ אור עקיבא · קיסריה   500 מ׳',15,0],[262,-6770,'↗ יציאה: אור עקיבא · קיסריה',15,0],[118,-7240,'קיסריה ←   → אור עקיבא',12,0],[-130,-7582,'↑ קיסריה · קולינה',9,0]]){const g=twr(x,z),q=nearRoad(g.x,g.y,5,2);put(q.x,q.y,'gan',0,t,q.a+(q.e.one<0?Math.PI:0));FIX.get(Math.floor(q.y*S/CS)*64+Math.floor(q.x*S/CS)).at(-1).w=w}
  let run={};for(const e of ED)if(e.ref&&e.cl<2&&e.len>300){const k=e.ref+'|'+e.one;run[k]=(run[k]??5e3)+e.len;if(run[k]<5600)continue;run[k]=0;const p=ptOn(e.p,e.c,e.len*.5),a=p.a+(e.one<0?Math.PI:0),q=right(p,a,e.w*4+22);if(solid(tAt(q.x,q.y))||tAt(q.x,q.y)===ROAD)continue;put(q.x,q.y,'sign',0,e.ref,a+Math.PI/2);}}
 /* the things of one chunk are placed once, always the same way, and stay for the rest of the game */
 function propsOf(c){if(c.p)return;c.p=[];const x0=c.x-CS/2,z0=c.z-CS/2,key=Math.floor(z0/CS)*64+Math.floor(x0/CS);
  const put=(x,y,f,k,q,a)=>{const i=Math.floor(y/T)*MW+Math.floor(x/T);if(x<0||y<0||x>=MW*T||y>=MH*T)return;const o={x,y,k,f,q,a,ck:c,s:0,n:0};c.p.push(o);if(!PR.has(i))PR.set(i,[]);PR.get(i).push(o);if(k==='solid')map[i]=TREE};
- for(const o of FIX.get(key)||[]){const n=c.p.length;put(o.x,o.y,o.f,o.k,o.q,o.a);if(c.p[n])c.p[n].nm=o.nm}
+ for(const o of FIX.get(key)||[]){const n=c.p.length;put(o.x,o.y,o.f,o.k,o.q,o.a);if(c.p[n]){c.p[n].nm=o.nm;c.p[n].w=o.w}}
  const es=new Set();for(let j=0;j<2;j++)for(let i=0;i<2;i++)for(const[e]of SG.get((Math.floor(z0*8/GC+.5)+j)*1000+Math.floor(x0*8/GC+.5)+i)||[])es.add(e);
  const mine=p=>p.x*S>=x0&&p.x*S<x0+CS&&p.y*S>=z0&&p.y*S<z0+CS;
  for(const i of es){const e=ED[i];if(e.cl>7)continue;
@@ -441,7 +447,7 @@ function propsOf(c){if(c.p)return;c.p=[];const x0=c.x-CS/2,z0=c.z-CS/2,key=Math.
 function propsNear(x,y,m){x*=S;y*=S;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i*m,b=y+j*m;if(a>=0&&b>=0&&a<MD.w&&b<MD.h)propsOf(ckOf(a,b))}}
 for(const b of blds)ckOf(clamp(b.cx,0,MD.w-1),clamp(b.cz,0,MD.h-1)).b.push(b);
 function buildChunk(c){propsOf(c);SV.length=0;const add=(o,f)=>{o.ck=c;o.s=SV.length/9;f();o.n=SV.length/9-o.s};
- for(const b of c.b)if(!b.gone&&!b.cell)add(b,()=>bldGeo(b));const L=c.p.filter(o=>!o.dead),far=o=>o.f==='gas'||o.f==='aq'||o.f==='pyl'||o.f==='amph'||o.f==='sign',one=o=>add(o,()=>PF[o.f](o.x*S,o.y*S,o));
+ for(const b of c.b)if(!b.gone&&!b.cell)add(b,()=>bldGeo(b));const L=c.p.filter(o=>!o.dead),far=o=>o.f==='gas'||o.f==='aq'||o.f==='pyl'||o.f==='amph'||o.f==='sign'||o.f==='gan',one=o=>add(o,()=>PF[o.f](o.x*S,o.y*S,o));
  const R1=[],R2=[];let k=0;for(const o of L)(far(o)||o.f==='tree'&&k++%3===0?R1:R2).push(o);R1.forEach(one);c.nf=SV.length/9;R2.forEach(one);c.n=SV.length/9;
  const f=new Float32Array(SV);SV.length=0;c.r=91;for(let i=0;i<f.length;i+=9)c.r=Math.max(c.r,Math.hypot(f[i]-c.x,f[i+2]-c.z));c.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW)}
 /* what stands out over the fog from far away: the towers and the chimneys of the power station */
@@ -780,6 +786,12 @@ function toggleCar(){if(state!=='play')return;
 /* ================= missions ================= */
 const M={i:0,ph:'',timer:0,marker:null,text:''};
 const onRoad=(x,z,w=0)=>{const q=nearRoad((x+MD.ox)*8,(z+MD.oz)*8,w,8);return{x:q.x,y:q.y}}; // metres from the tower -> street
+/* the drive to work: Shauli, highway 2 north, off at Or Akiva / Caesarea, left at the roundabout, over the bridge to Kolina */
+{const via=[{x:RT[0][0],y:RT[0][1]},...[[-399,-245],[-1816,-2514],[-80,-5407],[136,-7182],[-534,-7490]].map(p=>onRoad(...p,5)),KEND];for(const e of ED)e.rt=0;const o=[];via.slice(1).forEach((q,i)=>{const p=pathBetween(via[i],q);o.push(...(i?p.slice(2):p).slice(0,i<via.length-2?-1:undefined))});RT.splice(0,RT.length,...o);
+ const c=cumul(RT);for(const e of ED){const m=ptOn(e.p,e.c,e.len/2);for(let i=1;i<RT.length;i++){const a=RT[i-1],b=RT[i],l=c[i]-c[i-1];if(l<1)continue;const t=((m.x-a[0])*(b[0]-a[0])+(m.y-a[1])*(b[1]-a[1]))/l/l;if(t>=0&&t<=1&&Math.hypot(a[0]+(b[0]-a[0])*t-m.x,a[1]+(b[1]-a[1])*t-m.y)<3){e.rt=1;break}}}}
+/* spoken-style directions on that drive: metres from the tower, how near, what to say */
+const TURNS=[[-1350,-481,170,'ישר לכביש 2'],[-1912,-1088,170,'עולים לכביש 2 צפונה'],[335,-6200,170,'עוד מעט יציאה ימינה: אור עקיבא · קיסריה'],[250,-6810,130,'צא ימינה: אור עקיבא · קיסריה'],[60,-7490,90,'בכיכר שמאלה, לכיוון קיסריה'],[-190,-7558,80,'ישר לקיסריה'],[-830,-7419,90,'בכיכר ימינה, לקולינה']];
+function tellTurns(){if(M.i!==0||M.ph!=='drive'||!P.car)return;TURNS.forEach(([x,z,r,t],i)=>{if(!(M.nav>>i&1)&&Math.hypot(P.x/8-MD.ox-x,P.y/8-MD.oz-z)<r){M.nav|=1<<i;toast(t,3)}})}
 const HOME={x:RT[0][0],y:RT[0][1]},KOL=KEND,VILLA=onRoad(-2070,-7210),WARE=onRoad(-333,-1590,5),CAGE=findFree(WARE.x+70,WARE.y+50),STARTS=[HOME,KOL,KOL,VILLA];
 function clearHostiles(){enemies=[];for(const s of[...guards,...SPOTS]){s.on=s.away=false;s.cool=0}cars=cars.filter(c=>!(c.gang&&c!==P.car))}
 function setObj(text,marker,timer=0){M.text=text;M.marker=marker;M.cps=[];M.cp=0;guards=[];routeT=0;M.timer=timer}
@@ -811,7 +823,7 @@ function placeAt(p,to,white){if(P.car){P.car.ai=null;P.car=null}cars=cars.filter
  const c=mkCar(p.x,p.y,a,white?'#e0e0e0':'#a81e1c',null);c[white?'mine2':'mine']=true;const s=right(p,a,-26),f=findFree(s.x,s.y);P.x=f.x;P.y=f.y;yaw=a;return c}
 const ring=(c,n,r,W,o)=>{for(let k=0;k<n;k++){const a=k/n*6.283+rr(-.2,.2),d=r*rr(.8,1.2);spawnEnemy(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,W[k%W.length],{...o})}};
 const STORY=[
- {get t(){return NIGHT?'לילה בחדרה':'יום בחדרה'},p:'צחי יוצא מהמרפסת למשמרת סרוויס בקולינה קיסריה. זו הדרך האמיתית: עשרה וחצי קילומטר, דרך כביש 4 ומעל כביש 2.\nאבל כנופיית "המחבת השרופה" רוצה להשתלט על האזור – והם לא אוהבים טבחים טובים.\n\nאבל קודם כול אוכלים: תעצור אצל שאולי, תרד מהרכב ותקנה שווארמה.\nאחר כך תעבור בכל הנקודות ותגיע לקולינה לפני שהמשמרת מתחילה. כל נקודה מוסיפה זמן וכסף.',b:'יאללה לעבודה'},
+ {get t(){return NIGHT?'לילה בחדרה':'יום בחדרה'},p:'צחי יוצא מהמרפסת למשמרת סרוויס בקולינה קיסריה. זו הדרך האמיתית: שנים עשר קילומטר, בכביש 2 צפונה, ביציאה של אור עקיבא וקיסריה ומשם שמאלה בכיכר.\nאבל כנופיית "המחבת השרופה" רוצה להשתלט על האזור – והם לא אוהבים טבחים טובים.\n\nאבל קודם כול אוכלים: תעצור אצל שאולי, תרד מהרכב ותקנה שווארמה.\nאחר כך תעבור בכל הנקודות ותגיע לקולינה לפני שהמשמרת מתחילה. כל נקודה מוסיפה זמן וכסף.',b:'יאללה לעבודה'},
  {t:'משמרת מחבתות',p:'השף: "צחי! ארבע מחבתות, תור של הזמנות, ואין לי זמן לשטויות!"\n\nתגיש את המנות לפני שהן נשרפות.',b:'למחבתות'},
  {t:'משלוח לנמל העתיק',p:'לקוח VIP הזמין פרגיות במחבת לנמל העתיק של קיסריה – ומשלם בגדול.\nקח את הרכב הלבן ליד קולינה ותסע מהר. מכוניות של הכנופיה כבר בדרך.',b:'נוסעים'},
  {t:'הכלבים נחטפו',p:'הטלפון מצלצל. "צחי… יש לנו את הכלבים שלך. בוא למחסן בחדרה, לבד."\n\nאף אחד לא נוגע בכלבים של צחי. קח את כל הנשק.',b:'לחלץ את הכלבים'}];
@@ -820,7 +832,7 @@ const SHU=(()=>{const s=SHB.find(o=>/שווארמה שאולי/.test(o.n)),c=Mat
  // the drive goes on from the first checkpoint that lies after the shop
  const C=cumul(RT),pr=p=>{let b=1e12,k=0;for(let i=0;i<RT.length;i++){const e=Math.hypot(RT[i][0]-p.x,RT[i][1]-p.y);if(e<b){b=e;k=i}}return C[k]},cs=along(...DRIVE[0]),sd=pr(d);let from=cs.findIndex(p=>pr(p)>sd+500);if(from<0)from=0;
  return{x:d.x,y:d.y,road:{x:q.x,y:q.y},from,man:{x:v.x,y:v.y,a:s.a,look:1,col:'#b3201a',walk:0},price:45}})();
-function driveWork(from){M.ph='drive';setRoute('סע לקולינה קיסריה דרך כל הנקודות',0,KOL,24,from);
+function driveWork(from){M.nav=0;M.ph='drive';setRoute('סע לקולינה קיסריה דרך כל הנקודות',0,KOL,24,from);
  ring(M.cps[4],12,170,['uzi','pistol','pistol']);const n=nearRoad(M.cps[4].x,M.cps[4].y),u=right(n,n.a,n.e.w*4+14),v=mkCar(u.x,u.y,n.a,'#111111',null);v.gang=true;ring(KOL,8,190,['shot','pistol','pistol','pistol'])}
 function shauliUpdate(){const d=Math.hypot(P.x-SHU.x,P.y-SHU.y),c=P.car;
  if(c){const here=d<260;M.text=here?Math.abs(c.sp)<30?'הגעת לשאולי – צא מהרכב ('+(touchUI?'כפתור "יציאה"':'F')+')':'עצור כאן – שווארמה שאולי':'סע לשווארמה שאולי';return}
@@ -836,7 +848,7 @@ function startMission(i,skipCard){AP.stop=AP.arr=false;M.i=i;if(!skipCard)M.ate=
    ring(WARE,13,130,['ak','m4','uzi','shot','pistol','rpg','bat']);ring(WARE,13,300,['uzi','ak','pistol','m4','shot','bat']);spawnEnemy(WARE.x,WARE.y,'m4',{boss:true});spawnEnemy(WARE.x+60,WARE.y-40,'shot',{boss:true})}
  };
  if(skipCard&&i===0&&(!M.ate||from<=SHU.from)){placeAt(M.ate?SHU.road:HOME,M.ate?along(...DRIVE[0])[SHU.from]:SHU);go()}else if(skipCard){const D=DRIVE[i],c=D?[...along(...D),D[0]]:[];placeAt(from?c[from-1]:STARTS[i],D&&(from<c.length-1?c[from]:null),i===2);go()}else showCard(STORY[i].t,STORY[i].p,STORY[i].b,i?go:()=>{state='bal';BAL.cb=go;$('card').hidden=true;if(!BAL.on)balcony(go)})}
-function missionUpdate(dt){
+function missionUpdate(dt){tellTurns();
  if(M.timer>0){M.timer-=dt;if(M.timer<=0){M.timer=0;fail(M.i===0?'איחרת למשמרת! השף צועק.':'המשלוח התקרר. הלקוח ביטל.');return}}
  const near=m=>m&&Math.hypot(P.x-m.x,P.y-m.y)<90;
  if(M.i===0&&M.ph==='shauli')shauliUpdate();
@@ -1154,8 +1166,12 @@ function drawSky(){const w=skyC.width,h=skyC.height,f=(H/2)/Math.tan((W<H?1.35:1
  const cw=w*Math.PI/hf,ch=h*.95;let ox=-(((viewYaw()/(2*Math.PI)+time*.0004)%1+1)%1)*cw;for(;ox<w;ox+=cw)sctx.drawImage(cloud,ox,hy-ch,cw,ch)}
 /* ================= map & navigation ================= */
 let route=[],wayp=null,routeT=0;
-function findRoute(){const g=wayp||M.marker;route=g?pathBetween(P,g):[]}
-function navUpdate(dt){if(wayp&&Math.hypot(wayp.x-P.x,wayp.y-P.y)<110){wayp=null;routeT=0;if(P.car&&AP.on)AP.stop=true;toast('הגעת ליעד',1)}routeT-=dt;if(routeT<=0){routeT=.8;findRoute()}}
+let rGoal=null;
+function findRoute(){const g=wayp||M.marker;if(!g){route=[];rGoal=null;return}
+ if(rGoal===g&&route.length>3){let L=0,bd=1e9,k=0;for(let i=1;i+1<route.length&&L<2600;i++){const a=route[i],b=route[i+1],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);L+=l;if(l<.5)continue;const t=clamp(((P.x-a[0])*x+(P.y-a[1])*y)/l/l,0,1),d=Math.hypot(a[0]+x*t-P.x,a[1]+y*t-P.y);if(d<bd-1){bd=d;k=[i,a[0]+x*t,a[1]+y*t]}}
+  if(bd<64){route=[[P.x,P.y],[k[1],k[2]],...route.slice(k[0]+1)];return}}
+ rGoal=g;route=pathBetween(P,g)}
+function navUpdate(dt){if(wayp&&Math.hypot(wayp.x-P.x,wayp.y-P.y)<150){wayp=null;routeT=0;if(P.car&&AP.on)AP.stop=true;toast('הגעת ליעד',1)}routeT-=dt;if(routeT<=0){routeT=.8;findRoute()}}
 function drawRoute(g,ox,oy,k,w){if(route.length<2)return;g.save();g.lineJoin=g.lineCap='round';g.beginPath();route.forEach((p,n)=>{const x=ox+p[0]/T*k,y=oy+p[1]/T*k;n?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=w+2;g.stroke();g.strokeStyle=wayp?'#c77dff':'#ffc94a';g.lineWidth=w;g.stroke();g.restore()}
 /* the big map is drawn from the real outlines */
 const RP2={};for(const e of ED){const k=e.ref===2||e.cl===0?'2':e.cl===1?'1':e.cl<4?'3':e.w>=5?'5':'6',q=RP2[k]||(RP2[k]={p:new Path2D(),w:e.w,k});q.w=Math.max(q.w,e.w);e.p.forEach((v,i)=>i?q.p.lineTo(v[0]/T,v[1]/T):q.p.moveTo(v[0]/T,v[1]/T))}
@@ -1246,32 +1262,47 @@ else balcony(null),showCard('בדרך למשמרת סרוויס מחבתות ב�
    No sound files: every note is synthesised and scheduled a little ahead. MOODS holds the tunes (semitones from D, 16 steps to a bar);
    musMood() looks at the game and picks one, the change lands on the next beat. */
 const MUS={mood:'',step:0,next:0,bus:null,ctx:null,fightT:0,lv:0,hurry:0};
-const mel=(...b)=>b.join(' ').split(' ').map(x=>x==='.'?null:+x),HJ=[[0,4,7],[1,5,8],[-2,1,5],[0,4,7]],DR=[[0,4,7],[0,4,7],[1,5,8],[-2,1,5]],MJ=[[0,4,7],[5,9,12],[7,11,14],[0,4,7]];
+const mel=(...b)=>b.join(' ').split(' ').map(x=>x==='.'?null:+x),HJ=[[0,4,7],[1,5,8],[-2,1,5],[0,4,7]],MJ=[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],RACE=[[0,4,7],[-2,2,5],[5,9,12],[0,4,7],[-3,0,4],[-5,-1,2],[5,9,12],[7,11,14]];
+/* arcade racing, nineties style, our own tunes: slap bass, brass stabs, a break beat and a voice that sings "Ko-li-naaa".
+   dr drums (last string = fill), bs slap bass (0 root, c octave, 5 fifth, 7 seventh), st brass stabs, gt chopped guitar, vx [bar,step,syllable,note,steps] */
+const HOOK=b=>[[b,0,'ko',7,3],[b,3,'li',9,3],[b,6,'na',12,12]];
 const MOODS={
- calm:{bpm:76,ch:HJ,ins:'oud',v:.5,pad:.5,m:mel('7 . . . 8 . 7 . 5 . 4 . . . . .','5 . . . 4 . 1 . 0 . . . . . . .','-2 . 0 . 1 . 4 . 5 . 4 . 1 . . .','0 . . . . . . . 7 . 4 . 1 . 0 .'),dr:['D...............','................'],bs:'0...............'},
- walk:{bpm:94,ch:HJ,ins:'oud',v:.42,pad:.28,m:mel('0 . . . 4 . 5 . 7 . . . . . 5 .','8 . 7 . 5 . 4 . 5 . . . . . . .','1 . . . 4 . 1 . -2 . . . 1 . . .','0 . . . . . . . . . . . . . . .'),dr:['D.t...t.D...t...','D.t...t.D...t.tt'],bs:'0.....0.0.......'},
- drive:{bpm:118,ch:DR,ins:'lead',v:.3,pad:.2,m:mel('0 . . 4 . . 5 . 7 . . 8 . . 7 .','5 . . 4 . . 1 . 0 . . . . . . .','1 . . 5 . . 8 . 10 . . 8 . . 5 .','-2 . . 1 . . 5 . 4 . 1 . 0 . . .'),dr:['K.h.C.h.K.h.C.h.','K.h.C.h.K.hKC.hh'],bs:'0.0.c.0.0.0.c.c.'},
- shawarma:{bpm:104,ch:[[0,4,7],[5,8,12],[-2,1,5],[0,4,7]],ins:'oud',v:.55,pad:.12,m:mel('0 . 1 . 4 . 4 . 5 . 4 . 1 . 4 .','7 . 7 . 8 . 7 . 5 . 4 . 5 . . .','10 . 8 . 7 . 5 . 7 . 5 . 4 . 1 .','4 . 1 . 0 . . . 0 . 0 . . . . .'),dr:['D.T.t.T.D.t.T.tt','D.T.t.T.D.D.T.TT'],bs:'0...0...0.0.0...'},
- cook:{bpm:136,ch:MJ,ins:'pluck',v:.42,pad:0,m:mel('0 . 4 . 7 . 4 . 12 . 7 . 4 . 7 .','5 . 9 . 12 . 9 . 17 . 12 . 9 . 12 .','7 . 11 . 14 . 11 . 9 . 7 . 4 . 1 .','0 . . . 7 . . . 12 . . . . . . .'),dr:['K.h.C.h.K.h.C.h.','K.h.C.h.K.hhC.CC'],bs:'0...5...0...5...'},
- fight:{bpm:142,ch:DR,ins:'fuzz',v:.3,pad:0,m:mel('0 . . 0 . . 1 . 0 . . . 4 . 1 .','0 . . 0 . . 1 . 0 . . . -2 . . .','5 . . 5 . . 8 . 5 . . . 4 . 1 .','1 . . 1 . . 5 . 4 . 1 . 0 . . .'),dr:['K.hKC.h.KKh.C.hK','K.hKC.h.KKh.CCDD'],bs:'0.000.000.000.cc'},
- win:{bpm:112,ch:MJ,ins:'lead',v:.34,pad:.4,m:mel('0 . 0 0 4 . . . 7 . . . 12 . . .','9 . . . 7 . 5 . 9 . . . . . . .','7 . 7 7 11 . . . 14 . . . 11 . . .','12 . . . . . . . 7 . . . 12 . . .'),dr:['K...C...K.K.C...','K...C...K.K.C.CC'],bs:'0...0...0...5...'},
- lose:{bpm:62,ch:[[0,3,7],[-4,0,3],[-5,-2,2],[0,3,7]],ins:'oud',v:.45,pad:.6,m:mel('7 . . . 5 . . . 3 . . . 2 . . .','0 . . . . . . . . . . . . . . .','2 . . . . . . . -2 . . . . . . .','0 . . . . . . . . . . . . . . .'),dr:['D...............','................'],bs:'0...............'}};
+ calm:{bpm:116,ch:[[0,4,7],[-2,2,5],[5,9,12],[0,4,7]],ins:'bell',v:.42,pad:.5,m:mel('. . . . . . . . . . . . . . . .','5 . . 2 . . 5 . 7 . . 5 . . 2 .','9 . . 5 . . 9 . 12 . . 9 . . 7 .','4 . . . 7 . . . 4 . . . 2 . . .'),dr:['K...h...C...h...','K...h.k.C...h.hh'],bs:'0.......0..c.0..',st:'................',gt:'..x...x...x...x.',vx:HOOK(0)},
+ walk:{bpm:112,ch:[[0,4,7],[0,4,7],[5,9,12],[7,11,14]],ins:'bell',v:.3,pad:.16,m:mel('. . . . . . . . 7 . 9 . 7 . 4 .','. . . . . . . . 0 . 2 . 4 . . .','. . . . . . . . 9 . 12 . 9 . 7 .','. . . . . . . . 11 . 9 . 7 . 2 .'),dr:['K.h.C.hkK.h.C.h.','K.h.C.hkK.hkC.CC'],bs:'0..c..0.0.c.7.c.',st:'x..x............',gt:'..x.x.x...x.x.x.'},
+ drive:{bpm:152,ch:RACE,ins:'lead',v:.32,pad:.12,m:mel('7 . . 7 9 . 7 . 4 . . 2 . . 4 .','5 . . 5 7 . 5 . 2 . . . . . 0 .','0 . 2 . 5 . . 9 . . 12 . 9 . 7 .','4 . . . . . . . . . . . . . . .','9 . . 9 12 . 9 . 7 . . 4 . . 7 .','9 . . 7 . . 4 . 2 . . 4 . . -1 .','5 . . 7 . . 9 . 12 . . 14 . . 12 .','11 . . . . . 9 . 11 . . 14 . . . .'),dr:['K.h.C.hkK.k.C.h.','K.h.C.hkK.kKCCCC'],bs:'0.c.0.0c.0c.7.c.',st:'x..x..x...x.....',gt:'x.xxx.x.x.xxx.x.',vx:HOOK(3)},
+ shawarma:{bpm:126,ch:[[0,4,7],[5,8,12],[-2,1,5],[0,4,7]],ins:'oud',v:.55,pad:.08,m:mel('0 . 1 . 4 . 4 . 5 . 4 . 1 . 4 .','7 . 7 . 8 . 7 . 5 . 4 . 5 . . .','10 . 8 . 7 . 5 . 7 . 5 . 4 . 1 .','4 . 1 . 0 . . . 0 . 0 . . . . .'),dr:['K.T.C.T.K.K.C.TT','K.T.C.T.K.K.C.CC'],bs:'0..c..0.0.c.0.c.',st:'x.....x.........',gt:'..x...x...x...x.'},
+ cook:{bpm:148,ch:MJ,ins:'pluck',v:.42,pad:0,m:mel('0 . 4 . 7 . 4 . 12 . 7 . 4 . 7 .','5 . 9 . 12 . 9 . 17 . 12 . 9 . 12 .','7 . 11 . 14 . 11 . 9 . 7 . 4 . 2 .','0 . . . 7 . . . 12 . . . . . . .'),dr:['K.h.C.h.K.k.C.h.','K.h.C.h.K.hhC.CC'],bs:'0.c.5.c.0.c.5.7.',st:'..x...x...x...x.',gt:'................'},
+ fight:{bpm:160,ch:[[-3,0,4],[-3,0,4],[5,9,12],[-5,-1,2]],ins:'fuzz',v:.3,pad:0,m:mel('-3 . . -3 . . 0 . -3 . . . 4 . 2 .','-3 . . -3 . . 0 . -3 . . . 7 . 4 .','5 . . 5 . . 9 . 5 . . . 4 . 2 .','-5 . . -5 . . -1 . 2 . 4 . 7 . 4 .'),dr:['K.hKC.hkKKh.C.hK','K.hKC.hkKKCCCCCC'],bs:'0.000.0c0.000.cc',st:'x.....x.........',gt:'................'},
+ win:{bpm:138,ch:MJ,ins:'lead',v:.34,pad:.35,m:mel('. . . . . . . . . . . . . . . .','9 . . . 7 . 5 . 9 . . . . . . .','7 . 7 7 11 . . . 14 . . . 11 . . .','12 . . . . . . . 7 . . . 12 . . .'),dr:['K.h.C.hkK.k.C.h.','K.h.C.h.K.k.CCCC'],bs:'0.c.0.0c.0c.5.c.',st:'x..x..x.........',gt:'..x.x.x...x.x.x.',vx:HOOK(0)},
+ lose:{bpm:76,ch:[[0,3,7],[-4,0,3],[-5,-2,2],[0,3,7]],ins:'bell',v:.45,pad:.6,m:mel('7 . . . 5 . . . 3 . . . 2 . . .','0 . . . . . . . . . . . . . . .','2 . . . . . . . -2 . . . . . . .','0 . . . . . . . . . . . . . . .'),dr:['K.......C.......','................'],bs:'0...............',st:'................',gt:'................'}};
 const hz=n=>293.66*Math.pow(2,n/12);
-function musBus(c,out){const g=c.createGain(),k=c.createDynamicsCompressor(),f=c.createBiquadFilter(),d=c.createDelay(1),fb=c.createGain(),w=c.createGain();f.type='lowpass';f.frequency.value=16000;d.delayTime.value=.29;fb.gain.value=.32;w.gain.value=1;k.threshold.value=-26;k.ratio.value=6;k.attack.value=.002;k.release.value=.16;w.connect(d);d.connect(fb);fb.connect(d);d.connect(f);g.connect(f);f.connect(k);const o=c.createGain();k.connect(o);o.connect(out);
+function musBus(c,out){const g=c.createGain(),k=c.createDynamicsCompressor(),f=c.createBiquadFilter(),d=c.createDelay(1),fb=c.createGain(),w=c.createGain();f.type='lowpass';f.frequency.value=16000;d.delayTime.value=.2;fb.gain.value=.32;w.gain.value=1;k.threshold.value=-26;k.ratio.value=6;k.attack.value=.002;k.release.value=.16;w.connect(d);d.connect(fb);fb.connect(d);d.connect(f);g.connect(f);f.connect(k);const o=c.createGain();k.connect(o);o.connect(out);
  const n=c.createBuffer(1,c.sampleRate*.5,c.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return{g,f,w,o,n}}
 function mTone(c,b,ty,fr,t,len,v,cut,echo,det=0){const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=ty;o.frequency.value=fr;o.detune.value=det;f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(180,cut*.25),t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(f);f.connect(g);g.connect(b.g);if(echo){const e=c.createGain();e.gain.value=echo;g.connect(e);e.connect(b.w)}o.start(t);o.stop(t+len+.02)}
 function mPad(c,b,fr,t,len,v){for(const d of[-7,6]){const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=fr;o.detune.value=d;f.type='lowpass';f.frequency.value=720;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+len*.3);g.gain.setValueAtTime(v,t+len*.7);g.gain.linearRampToValueAtTime(.0001,t+len*1.15);o.connect(f);f.connect(g);g.connect(b.g);o.start(t);o.stop(t+len*1.15+.02)}}
 function mHit(c,b,ty,fr,q,t,len,v){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b.n;f.type=ty;f.frequency.value=fr;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f);f.connect(g);g.connect(b.g);s.start(t,0,len+.02)}
 function mDrop(c,b,f0,f1,t,len,v){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len*.45);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(b.g);o.start(t);o.stop(t+len+.02)}
-/* K kick, C clap, h hat; darbuka: D dum, T tek, t soft tek */
-function mDrum(c,b,k,t){if(k==='K')mDrop(c,b,150,46,t,.24,.62);else if(k==='D'){mDrop(c,b,190,78,t,.32,.55);mHit(c,b,'lowpass',500,1,t,.05,.2)}else if(k==='T'||k==='t'){mHit(c,b,'bandpass',2300,2.5,t,.09,k==='T'?.55:.24);mDrop(c,b,900,520,t,.05,k==='T'?.13:.05)}else if(k==='C')mHit(c,b,'bandpass',1500,.9,t,.15,.42);else if(k==='h')mHit(c,b,'highpass',7500,.7,t,.045,.13)}
-/* one sixteenth of a mood; lv 0..1 = how hard it is pushing (speed), hurry = the clock is running out */
-function musStep(c,b,name,i,t,sd,lv=1,hurry=0){const m=MOODS[name],bar=i>>4&3,s=i&15,ch=m.ch[bar],drv=name==='drive';
+/* K kick, k soft kick, C snare, h hat, T darbuka */
+function mDrum(c,b,k,t){if(k==='K'||k==='k')mDrop(c,b,170,48,t,.2,k==='K'?.66:.34);else if(k==='T'){mHit(c,b,'bandpass',2300,2.5,t,.09,.5);mDrop(c,b,900,520,t,.05,.12)}else if(k==='C'){mHit(c,b,'bandpass',2100,.6,t,.16,.46);mDrop(c,b,260,170,t,.12,.26)}else if(k==='h')mHit(c,b,'highpass',7500,.7,t,.045,.14)}
+function mSlap(c,b,n,t,len,pop,v){const o=c.createOscillator(),q=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';q.type='square';o.frequency.value=hz(n);q.frequency.value=hz(n)*1.003;f.type='lowpass';f.Q.value=pop?7:4;f.frequency.setValueAtTime(pop?4200:2300,t);f.frequency.exponentialRampToValueAtTime(pop?620:300,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.setValueAtTime(v*.8,t+len*.6);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(f);q.connect(f);f.connect(g);g.connect(b.g);for(const x of[o,q]){x.start(t);x.stop(t+len+.02)}mHit(c,b,'highpass',3200,1,t,.018,pop?.16:.09)}
+function mBrass(c,b,n,t,len,v,echo){const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(3400,t+.035);f.frequency.exponentialRampToValueAtTime(1300,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v*.85,t+len*.7);g.gain.exponentialRampToValueAtTime(.0008,t+len);f.connect(g);g.connect(b.g);if(echo){const e=c.createGain();e.gain.value=echo;g.connect(e);e.connect(b.w)}for(const d of[-11,0,10]){const o=c.createOscillator();o.type='sawtooth';o.detune.value=d;o.frequency.setValueAtTime(hz(n)*.97,t);o.frequency.linearRampToValueAtTime(hz(n),t+.03);o.connect(f);o.start(t);o.stop(t+len+.02)}}
+/* a small choir: saw waves through the resonances of the mouth, moving from the consonant into the vowel */
+const VOW={o:[470,860,2600],i:[290,2200,2950],a:[760,1180,2600]};
+function mVox(c,b,syl,n,t,len,v){const w=VOW[syl[1]],k=syl[0],from=k==='l'?[340,1150,2500]:k==='n'?[260,1000,2200]:[w[0]*.8,w[1]*1.25,2600],g=c.createGain(),on=k==='k'?.03:0,r=k==='k'?.03:.09;if(k==='k')mHit(c,b,'bandpass',1700,1.5,t,.04,.4);
+ g.gain.setValueAtTime(.0001,t+on);g.gain.linearRampToValueAtTime(k==='k'?v:v*.35,t+on+.02);g.gain.linearRampToValueAtTime(v,t+on+r+.02);g.gain.setValueAtTime(v,t+len*.72);g.gain.exponentialRampToValueAtTime(.0008,t+len);g.connect(b.g);const e=c.createGain();e.gain.value=.4;g.connect(e);e.connect(b.w);
+ const F=w.map((x,i)=>{const f=c.createBiquadFilter(),a=c.createGain();f.type='bandpass';f.Q.value=[6,9,11][i];f.frequency.setValueAtTime(from[i],t);f.frequency.linearRampToValueAtTime(x,t+on+r);a.gain.value=[1,.8,.42][i]*2.6;f.connect(a);a.connect(g);return f});
+ const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(len>.7?22:4,t+Math.min(len,.7));lf.connect(lg);lf.start(t);lf.stop(t+len+.02);
+ for(const[h,d]of[[-12,-9],[-12,8],[-5,0],[0,5],[0,-6]]){const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz(n+h)*.95,t);o.frequency.linearRampToValueAtTime(hz(n+h),t+.07);o.detune.value=d;lg.connect(o.detune);for(const f of F)o.connect(f);o.start(t);o.stop(t+len+.02)}}
+/* one sixteenth of a mood; lv 0..1 = how hard it is pushing (speed), hurry = the clock is running out. The voice sings every second time round */
+function musStep(c,b,name,i,t,sd,lv=1,hurry=0){const m=MOODS[name],N=m.ch.length,bar=(i>>4)%N,s=i&15,ch=m.ch[bar],drv=name==='drive';
  if(s===0&&m.pad)for(const n of ch)mPad(c,b,hz(n-12),t,sd*16,m.pad*.055);
- const k=m.dr[bar===3?1:0][s];if(k!=='.'&&!(drv&&lv<.18&&k!=='K'&&k!=='h'))mDrum(c,b,k,t);
- const q=m.bs[s];if(q!=='.'){const n=ch[0]-24+(q==='c'?12:q==='5'?7:0);mTone(c,b,name==='fight'?'sawtooth':'triangle',hz(n),t,sd*(name==='calm'||name==='lose'?12:2.2),name==='fight'?.24:.42,name==='fight'?900:700,0)}
- const n=m.m[i&63];if(n!==null&&!(drv&&lv<.3)){const v=m.v;if(m.ins==='oud'){mTone(c,b,'sawtooth',hz(n),t,.55,v*.3,2600,.35);mTone(c,b,'triangle',hz(n-12),t,.7,v*.3,1500,.2)}else if(m.ins==='pluck'){mTone(c,b,'square',hz(n),t,.16,v*.26,3200,.18);mTone(c,b,'triangle',hz(n+12),t,.12,v*.22,5000,0)}else if(m.ins==='lead'){mTone(c,b,'sawtooth',hz(n),t,sd*3.2,v*.36,3000,.35,-6);mTone(c,b,'square',hz(n),t,sd*3.2,v*.2,2400,0,7)}else for(const[x,d]of[[-12,-8],[-5,0],[-12,9]])mTone(c,b,'sawtooth',hz(n+x),t,sd*2.4,v*.34,1900,.1,d)}
- if(drv&&lv>.6&&s%2)mTone(c,b,'square',hz(ch[(i>>1)%3]+12),t,.09,.05+.04*lv,3600,.25);
+ const k=m.dr[bar%4===3?1:0][s];if(k!=='.')mDrum(c,b,k,t);if(s===0&&bar===0&&name!=='lose')mHit(c,b,'highpass',5000,.5,t,.7,.16);
+ const q=m.bs[s];if(q!=='.'){let r=ch[0];while(r>4)r-=12;const pop=q!=='0';mSlap(c,b,r-24+(q==='c'?12:q==='5'?7:q==='7'?10:0),t,name==='lose'?sd*10:sd*1.7,pop,name==='calm'?.2:.27)}
+ if(m.st[s]==='x'&&!(drv&&lv<.25))for(const n of ch)mBrass(c,b,n,t,sd*(s?1.5:1.2),.075,.12);
+ if(m.gt[s]==='x')for(const n of ch)mTone(c,b,'square',hz(n+12),t,.055,.045,3000,.05);
+ const sing=m.vx&&i<N*16&&m.vx.find(v=>v[0]===bar&&v[1]===s);if(sing)mVox(c,b,sing[2],sing[3],t,sd*sing[4],.3);
+ const n=m.m[i%(N*16)];if(n!==null&&!(drv&&lv<.12)){const v=m.v;if(m.ins==='oud'){mTone(c,b,'sawtooth',hz(n),t,.5,v*.3,2600,.3);mTone(c,b,'triangle',hz(n-12),t,.6,v*.3,1500,.2)}else if(m.ins==='bell'){mTone(c,b,'triangle',hz(n+12),t,.6,v*.5,5200,.35);mTone(c,b,'sine',hz(n+24),t,.25,v*.2,8000,.2)}else if(m.ins==='pluck'){mTone(c,b,'square',hz(n),t,.16,v*.26,3200,.18);mTone(c,b,'triangle',hz(n+12),t,.12,v*.22,5000,0)}else if(m.ins==='lead'){mBrass(c,b,n,t,sd*3,v*.3,.3);mTone(c,b,'square',hz(n+12),t,sd*2.6,v*.1,3600,.2,6)}else for(const[x,d]of[[-12,-8],[-5,0],[-12,9]])mTone(c,b,'sawtooth',hz(n+x),t,sd*2.4,v*.34,2100,.1,d)}
+ if(drv&&lv>.65&&s%2)mTone(c,b,'square',hz(ch[(i>>1)%3]+24),t,.08,.03+.03*lv,5000,.25);
  if(hurry&&s%4===0)mHit(c,b,'bandpass',s%8?3200:4200,9,t,.05,.75)}
 function musMood(){if(state==='dead')return'lose';if(state==='menu')return'calm';
  if(state==='card')return BAL.on||!M.ph?'calm':M.ph==='done'?'win':$('cardT').textContent==='המשימה נכשלה'?'lose':MUS.mood||'calm';
@@ -1279,11 +1310,11 @@ function musMood(){if(state==='dead')return'lose';if(state==='menu')return'calm'
  if(enemies.some(e=>!e.spot&&e.hp>0&&e.alert&&dist(e,P)<620))MUS.fightT=time+4;if(MUS.fightT>time)return'fight';
  if(M.i===0&&M.ph==='shauli'&&dist(P,SHU)<480)return'shawarma';return P.car?'drive':'walk'}
 function musTick(){if(!AC||AC.state!=='running')return;const t0=AC.currentTime;if(MUS.ctx!==AC){MUS.ctx=AC;MUS.bus=musBus(AC,AC.destination);MUS.next=t0+.06}
- const b=MUS.bus;b.o.gain.setTargetAtTime(muted?0:.9,t0,.05);b.f.frequency.setTargetAtTime(state==='map'||state==='card'&&!BAL.on&&MUS.mood!=='win'?900:16000,t0,.15);
+ const b=MUS.bus;b.o.gain.setTargetAtTime(muted?0:.68,t0,.05);b.f.frequency.setTargetAtTime(state==='map'||state==='card'&&!BAL.on&&MUS.mood!=='win'?900:16000,t0,.15);
  let want=musMood();if(MUS.next<t0-.3)MUS.next=t0+.05;
  while(MUS.next<t0+.22){if(want!==MUS.mood&&(MUS.step%4===0||!MUS.mood)){const first=!MUS.mood;MUS.mood=want;MUS.step=0;if(!first&&!muted)mHit(AC,b,'highpass',4200,.6,MUS.next,.5,want==='fight'?.34:.14)}
   const tm=M.timer>0&&M.timer<30&&state==='play'||state==='cook'&&CK.t<20;MUS.hurry=tm?1:0;const sp=P.car?clamp(Math.abs(P.car.sp)/620,0,1):0;MUS.lv+=(sp-MUS.lv)*.12;
-  const bpm=MOODS[MUS.mood].bpm*(tm?1.12:1)*(MUS.mood==='drive'?1+.1*MUS.lv:1),sd=15/bpm;if(!muted)musStep(AC,b,MUS.mood,MUS.step,MUS.next,sd,MUS.mood==='drive'?MUS.lv:1,MUS.hurry);MUS.next+=sd;MUS.step=(MUS.step+1)%64}}
+  const bpm=MOODS[MUS.mood].bpm*(tm?1.12:1)*(MUS.mood==='drive'?1+.1*MUS.lv:1),sd=15/bpm;if(!muted)musStep(AC,b,MUS.mood,MUS.step,MUS.next,sd,MUS.mood==='drive'?MUS.lv:1,MUS.hurry);MUS.next+=sd;MUS.step=(MUS.step+1)%(MOODS[MUS.mood].ch.length*32)}}
 /* sound is asked for as the page opens; browsers that hold it back get it with the first touch or key, wherever it lands */
 try{muted=localStorage.getItem('kolina_mute')==='1'}catch(_){}
 {const lbl=()=>{$('mute').textContent=muted?'מושתק':'צליל'};lbl();$('mute').onclick=()=>{muted=!muted;lbl();try{localStorage.setItem('kolina_mute',muted?'1':'0')}catch(_){}}}

@@ -3,7 +3,7 @@ const SHU=(()=>{const s=SHB.find(o=>/שווארמה שאולי/.test(o.n)),c=Mat
  // the drive goes on from the first checkpoint that lies after the shop
  const C=cumul(RT),pr=p=>{let b=1e12,k=0;for(let i=0;i<RT.length;i++){const e=Math.hypot(RT[i][0]-p.x,RT[i][1]-p.y);if(e<b){b=e;k=i}}return C[k]},cs=along(...DRIVE[0]),sd=pr(d);let from=cs.findIndex(p=>pr(p)>sd+500);if(from<0)from=0;
  return{x:d.x,y:d.y,road:{x:q.x,y:q.y},from,man:{x:v.x,y:v.y,a:s.a,look:1,col:'#b3201a',walk:0},price:45}})();
-function driveWork(from){M.ph='drive';setRoute('סע לקולינה קיסריה דרך כל הנקודות',0,KOL,24,from);
+function driveWork(from){M.nav=0;M.ph='drive';setRoute('סע לקולינה קיסריה דרך כל הנקודות',0,KOL,24,from);
  ring(M.cps[4],12,170,['uzi','pistol','pistol']);const n=nearRoad(M.cps[4].x,M.cps[4].y),u=right(n,n.a,n.e.w*4+14),v=mkCar(u.x,u.y,n.a,'#111111',null);v.gang=true;ring(KOL,8,190,['shot','pistol','pistol','pistol'])}
 function shauliUpdate(){const d=Math.hypot(P.x-SHU.x,P.y-SHU.y),c=P.car;
  if(c){const here=d<260;M.text=here?Math.abs(c.sp)<30?'הגעת לשאולי – צא מהרכב ('+(touchUI?'כפתור "יציאה"':'F')+')':'עצור כאן – שווארמה שאולי':'סע לשווארמה שאולי';return}

@@ -1,6 +1,12 @@
 /* ================= missions ================= */
 const M={i:0,ph:'',timer:0,marker:null,text:''};
 const onRoad=(x,z,w=0)=>{const q=nearRoad((x+MD.ox)*8,(z+MD.oz)*8,w,8);return{x:q.x,y:q.y}}; // metres from the tower -> street
+/* the drive to work: Shauli, highway 2 north, off at Or Akiva / Caesarea, left at the roundabout, over the bridge to Kolina */
+{const via=[{x:RT[0][0],y:RT[0][1]},...[[-399,-245],[-1816,-2514],[-80,-5407],[136,-7182],[-534,-7490]].map(p=>onRoad(...p,5)),KEND];for(const e of ED)e.rt=0;const o=[];via.slice(1).forEach((q,i)=>{const p=pathBetween(via[i],q);o.push(...(i?p.slice(2):p).slice(0,i<via.length-2?-1:undefined))});RT.splice(0,RT.length,...o);
+ const c=cumul(RT);for(const e of ED){const m=ptOn(e.p,e.c,e.len/2);for(let i=1;i<RT.length;i++){const a=RT[i-1],b=RT[i],l=c[i]-c[i-1];if(l<1)continue;const t=((m.x-a[0])*(b[0]-a[0])+(m.y-a[1])*(b[1]-a[1]))/l/l;if(t>=0&&t<=1&&Math.hypot(a[0]+(b[0]-a[0])*t-m.x,a[1]+(b[1]-a[1])*t-m.y)<3){e.rt=1;break}}}}
+/* spoken-style directions on that drive: metres from the tower, how near, what to say */
+const TURNS=[[-1350,-481,170,'ישר לכביש 2'],[-1912,-1088,170,'עולים לכביש 2 צפונה'],[335,-6200,170,'עוד מעט יציאה ימינה: אור עקיבא · קיסריה'],[250,-6810,130,'צא ימינה: אור עקיבא · קיסריה'],[60,-7490,90,'בכיכר שמאלה, לכיוון קיסריה'],[-190,-7558,80,'ישר לקיסריה'],[-830,-7419,90,'בכיכר ימינה, לקולינה']];
+function tellTurns(){if(M.i!==0||M.ph!=='drive'||!P.car)return;TURNS.forEach(([x,z,r,t],i)=>{if(!(M.nav>>i&1)&&Math.hypot(P.x/8-MD.ox-x,P.y/8-MD.oz-z)<r){M.nav|=1<<i;toast(t,3)}})}
 const HOME={x:RT[0][0],y:RT[0][1]},KOL=KEND,VILLA=onRoad(-2070,-7210),WARE=onRoad(-333,-1590,5),CAGE=findFree(WARE.x+70,WARE.y+50),STARTS=[HOME,KOL,KOL,VILLA];
 function clearHostiles(){enemies=[];for(const s of[...guards,...SPOTS]){s.on=s.away=false;s.cool=0}cars=cars.filter(c=>!(c.gang&&c!==P.car))}
 function setObj(text,marker,timer=0){M.text=text;M.marker=marker;M.cps=[];M.cp=0;guards=[];routeT=0;M.timer=timer}
@@ -32,7 +38,7 @@ function placeAt(p,to,white){if(P.car){P.car.ai=null;P.car=null}cars=cars.filter
  const c=mkCar(p.x,p.y,a,white?'#e0e0e0':'#a81e1c',null);c[white?'mine2':'mine']=true;const s=right(p,a,-26),f=findFree(s.x,s.y);P.x=f.x;P.y=f.y;yaw=a;return c}
 const ring=(c,n,r,W,o)=>{for(let k=0;k<n;k++){const a=k/n*6.283+rr(-.2,.2),d=r*rr(.8,1.2);spawnEnemy(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,W[k%W.length],{...o})}};
 const STORY=[
- {t:'בוקר בחדרה',p:'צחי יוצא מהמגדל למשמרת בקולינה קיסריה. זו הדרך האמיתית: עשרה וחצי קילומטר, דרך כביש 4 ומעל כביש 2.\nאבל כנופיית "המחבת השרופה" רוצה להשתלט על האזור – והם לא אוהבים טבחים טובים.\n\nתעבור בכל הנקודות בדרך ותגיע לקולינה לפני שהמשמרת מתחילה. כל נקודה מוסיפה זמן וכסף.',b:'יאללה לעבודה'},
+ {t:'בוקר בחדרה',p:'צחי יוצא מהמגדל למשמרת בקולינה קיסריה. זו הדרך האמיתית: שנים עשר קילומטר, בכביש 2 צפונה, ביציאה של אור עקיבא וקיסריה ומשם שמאלה בכיכר.\nאבל כנופיית "המחבת השרופה" רוצה להשתלט על האזור – והם לא אוהבים טבחים טובים.\n\nתעבור בכל הנקודות בדרך ותגיע לקולינה לפני שהמשמרת מתחילה. כל נקודה מוסיפה זמן וכסף.',b:'יאללה לעבודה'},
  {t:'משמרת מחבתות',p:'השף: "צחי! ארבע מחבתות, תור של הזמנות, ואין לי זמן לשטויות!"\n\nתגיש את המנות לפני שהן נשרפות.',b:'למחבתות'},
  {t:'משלוח לנמל העתיק',p:'לקוח VIP הזמין פרגיות במחבת לנמל העתיק של קיסריה – ומשלם בגדול.\nקח את הרכב הלבן ליד קולינה ותסע מהר. מכוניות של הכנופיה כבר בדרך.',b:'נוסעים'},
  {t:'הכלבים נחטפו',p:'הטלפון מצלצל. "צחי… יש לנו את הכלבים שלך. בוא למחסן בחדרה, לבד."\n\nאף אחד לא נוגע בכלבים של צחי. קח את כל הנשק.',b:'לחלץ את הכלבים'}];
@@ -47,7 +53,7 @@ function startMission(i,skipCard){M.i=i;clearHostiles();
    ring(WARE,13,130,['ak','m4','uzi','shot','pistol','rpg','bat']);ring(WARE,13,300,['uzi','ak','pistol','m4','shot','bat']);spawnEnemy(WARE.x,WARE.y,'m4',{boss:true});spawnEnemy(WARE.x+60,WARE.y-40,'shot',{boss:true})}
  };
  if(skipCard){const D=DRIVE[i],c=D?[...along(...D),D[0]]:[];placeAt(from?c[from-1]:STARTS[i],D&&(from<c.length-1?c[from]:null),i===2);go()}else showCard(STORY[i].t,STORY[i].p,STORY[i].b,go)}
-function missionUpdate(dt){
+function missionUpdate(dt){tellTurns();
  if(M.timer>0){M.timer-=dt;if(M.timer<=0){M.timer=0;fail(M.i===0?'איחרת למשמרת! השף צועק.':'המשלוח התקרר. הלקוח ביטל.');return}}
  const near=m=>m&&Math.hypot(P.x-m.x,P.y-m.y)<90;
  if(M.i===0&&M.ph==='drive'&&lastCp()&&near(KOL)){M.ph='done';P.money+=100;showCard('הגעת בזמן!','השף מסתכל על השעון ומהנהן. "יאללה, לבש סינר."','המשך',()=>startMission(1))}

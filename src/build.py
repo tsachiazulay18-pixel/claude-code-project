@@ -91,7 +91,7 @@ rep("basisBox(at(.45-rc,.22,-.3+bob),f,upv,r,.45,.12,.12,C('#f6f4ee'));","armFP(
 # nav, map, hud
 cut("let route=[],wayp=null,routeT=0;","const MV={x:0","""let route=[],wayp=null,routeT=0;
 function findRoute(){const g=wayp||M.marker;route=g?pathBetween(P,g):[]}
-function navUpdate(dt){if(wayp&&Math.hypot(wayp.x-P.x,wayp.y-P.y)<110){wayp=null;routeT=0;toast('הגעת ליעד',1)}routeT-=dt;if(routeT<=0){routeT=.8;findRoute()}}
+function navUpdate(dt){if(wayp&&Math.hypot(wayp.x-P.x,wayp.y-P.y)<150){wayp=null;routeT=0;toast('הגעת ליעד',1)}routeT-=dt;if(routeT<=0){routeT=.8;findRoute()}}
 function drawRoute(g,ox,oy,k,w){if(route.length<2)return;g.save();g.lineJoin=g.lineCap='round';g.beginPath();route.forEach((p,n)=>{const x=ox+p[0]/T*k,y=oy+p[1]/T*k;n?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=w+2;g.stroke();g.strokeStyle=wayp?'#c77dff':'#ffc94a';g.lineWidth=w;g.stroke();g.restore()}
 /* the big map is drawn from the real outlines */
 const RP2={};for(const e of ED){const k=e.ref===2||e.cl===0?'2':e.cl===1?'1':e.cl<4?'3':e.w>=5?'5':'6',q=RP2[k]||(RP2[k]={p:new Path2D(),w:e.w,k});q.w=Math.max(q.w,e.w);e.p.forEach((v,i)=>i?q.p.lineTo(v[0]/T,v[1]/T):q.p.moveTo(v[0]/T,v[1]/T))}
@@ -217,4 +217,12 @@ open('../index.html','w').write(s)
 # ---- music ----
 rep("window.__g={",F('v_music.js')+"window.__g={MUS,MOODS,musBus,musStep,get AC(){return AC},get muted(){return muted},")
 rep("body.bal #lbtns,","body.bal #lbtns .tb:not(#mute),")
+open('../index.html','w').write(s)
+
+# ---- the chosen way is kept while the player is still near it, so a fast exit does not flip the route to the road beside it ----
+rep("function findRoute(){const g=wayp||M.marker;route=g?pathBetween(P,g):[]}","""let rGoal=null;
+function findRoute(){const g=wayp||M.marker;if(!g){route=[];rGoal=null;return}
+ if(rGoal===g&&route.length>3){let L=0,bd=1e9,k=0;for(let i=1;i+1<route.length&&L<2600;i++){const a=route[i],b=route[i+1],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);L+=l;if(l<.5)continue;const t=clamp(((P.x-a[0])*x+(P.y-a[1])*y)/l/l,0,1),d=Math.hypot(a[0]+x*t-P.x,a[1]+y*t-P.y);if(d<bd-1){bd=d;k=[i,a[0]+x*t,a[1]+y*t]}}
+  if(bd<64){route=[[P.x,P.y],[k[1],k[2]],...route.slice(k[0]+1)];return}}
+ rGoal=g;route=pathBetween(P,g)}""")
 open('../index.html','w').write(s)
