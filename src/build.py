@@ -213,3 +213,8 @@ s=s[:k]+"\n drawLights(eye);bindBuf(cubeBuf);gl.uniformMatrix4fv(U.uM,false,ID);
 import re
 s,nn=re.subn(r'(function startMission\([^)]*\)\{)',r'\1AP.stop=AP.arr=false;',s);assert nn==1
 open('../index.html','w').write(s)
+
+# ---- music ----
+rep("window.__g={",F('v_music.js')+"window.__g={MUS,MOODS,musBus,musStep,get AC(){return AC},get muted(){return muted},")
+rep("body.bal #lbtns,","body.bal #lbtns .tb:not(#mute),")
+open('../index.html','w').write(s)
