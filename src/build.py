@@ -226,3 +226,12 @@ function findRoute(){const g=wayp||M.marker;if(!g){route=[];rGoal=null;return}
   if(bd<64){route=[[P.x,P.y],[k[1],k[2]],...route.slice(k[0]+1)];return}}
  rGoal=g;route=pathBetween(P,g)}""")
 open('../index.html','w').write(s)
+
+# ---- the kitchen: real dishes, and the kid's pasta that always goes first ----
+i=s.index("const DISH=[");j=s.index("function cookUpdate(dt)",i);j=s.index(".join('')}\n",j)+len(".join('')}\n")
+s=s[:i]+F('c_cook.js')+s[j:]
+rep("\n#pans{display:grid;","\n#orders span.kid{background:#ffc93c;color:#1b1400;border-color:#fff;font-weight:900}\n.panel .pan.kid{border-color:#ffc93c}.panel .pan.kid .dn{color:#ffc93c}\n#pans{display:grid;")
+rep("מחבת שרופה – הקישו לנקות</div>","מחבת שרופה – הקישו לנקות · <b>פסטה ילד תמיד יוצאת ראשונה!</b></div>")
+rep("תגיש את המנות לפני שהן נשרפות.","תגיש את המנות לפני שהן נשרפות.\\nפסטה ילד יוצאת תמיד ראשונה: היא מוכנה מהר, והילד לא מחכה.")
+rep("window.__g={","window.__g={CK,DISH,KID,cookUpdate,tapPan,openCook,")
+open('../index.html','w').write(s)

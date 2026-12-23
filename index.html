@@ -34,6 +34,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ctop{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:17px;margin-bottom:8px;flex-wrap:wrap}
 #orders{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-height:32px}
 #orders span{background:#3a2d22;border:1px solid #7a5a3a;border-radius:999px;padding:3px 12px;font-size:14px}
+#orders span.kid{background:#ffc93c;color:#1b1400;border-color:#fff;font-weight:900}
+.panel .pan.kid{border-color:#ffc93c}.panel .pan.kid .dn{color:#ffc93c}
 #pans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .panel .pan{position:relative;min-height:140px;background:radial-gradient(circle at 50% 45%,#4a4a4f 0 38%,#2a2a2e 39% 56%,#1a1a1d 57%);border:3px solid #555;border-radius:22px;color:#fff;font:800 16px Heebo,system-ui,sans-serif;cursor:pointer;padding:12px 10px 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .panel .pan .st{font-size:14px;color:#ffd98a}
@@ -90,7 +92,7 @@ body.car #wPrev,body.car #wNext{display:none}
   <div class="ctop"><span>משמרת מחבתות · הוגשו <b id="served">0</b>/<b id="need">3</b></span><span id="ctime"></span></div>
   <div id="orders"></div>
   <div id="pans"></div>
-  <div class="chint">הקישו על מחבת כדי להניח מנה · הפכו כשהמחוון בירוק · הגישו כשהמנה מוכנה (ירוק) · מחבת שרופה – הקישו לנקות</div>
+  <div class="chint">הקישו על מחבת כדי להניח מנה · הפכו כשהמחוון בירוק · הגישו כשהמנה מוכנה (ירוק) · מחבת שרופה – הקישו לנקות · <b>פסטה ילד תמיד יוצאת ראשונה!</b></div>
 </div></div>
 <script src="map.js"></script>
 <script>
@@ -824,7 +826,7 @@ function placeAt(p,to,white){if(P.car){P.car.ai=null;P.car=null}cars=cars.filter
 const ring=(c,n,r,W,o)=>{for(let k=0;k<n;k++){const a=k/n*6.283+rr(-.2,.2),d=r*rr(.8,1.2);spawnEnemy(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,W[k%W.length],{...o})}};
 const STORY=[
  {get t(){return NIGHT?'לילה בחדרה':'יום בחדרה'},p:'צחי יוצא מהמרפסת למשמרת סרוויס בקולינה קיסריה. זו הדרך האמיתית: שנים עשר קילומטר, בכביש 2 צפונה, ביציאה של אור עקיבא וקיסריה ומשם שמאלה בכיכר.\nאבל כנופיית "המחבת השרופה" רוצה להשתלט על האזור – והם לא אוהבים טבחים טובים.\n\nאבל קודם כול אוכלים: תעצור אצל שאולי, תרד מהרכב ותקנה שווארמה.\nאחר כך תעבור בכל הנקודות ותגיע לקולינה לפני שהמשמרת מתחילה. כל נקודה מוסיפה זמן וכסף.',b:'יאללה לעבודה'},
- {t:'משמרת מחבתות',p:'השף: "צחי! ארבע מחבתות, תור של הזמנות, ואין לי זמן לשטויות!"\n\nתגיש את המנות לפני שהן נשרפות.',b:'למחבתות'},
+ {t:'משמרת מחבתות',p:'השף: "צחי! ארבע מחבתות, תור של הזמנות, ואין לי זמן לשטויות!"\n\nתגיש את המנות לפני שהן נשרפות.\nפסטה ילד יוצאת תמיד ראשונה: היא מוכנה מהר, והילד לא מחכה.',b:'למחבתות'},
  {t:'משלוח לנמל העתיק',p:'לקוח VIP הזמין פרגיות במחבת לנמל העתיק של קיסריה – ומשלם בגדול.\nקח את הרכב הלבן ליד קולינה ותסע מהר. מכוניות של הכנופיה כבר בדרך.',b:'נוסעים'},
  {t:'הכלבים נחטפו',p:'הטלפון מצלצל. "צחי… יש לנו את הכלבים שלך. בוא למחסן בחדרה, לבד."\n\nאף אחד לא נוגע בכלבים של צחי. קח את כל הנשק.',b:'לחלץ את הכלבים'}];
 /* ================= first stop: shawarma at Shauli ================= */
@@ -868,25 +870,34 @@ function die(){state='dead';P.hp=0;toast('חוסלת',2.5);if(document.exitPoint
 let cardCb=null;
 function showCard(t,p,b,cb){if(state!=='dead')state='card';$('cardT').textContent=t;{const L=t==='בדרך למשמרת סרוויס מחבתות בקולינה קיסריה';$('logo').style.display=L?'block':'none';$('cardT').style.display=L?'none':''}$('cardP').textContent=p;$('cardB').textContent=b;$('card').hidden=false;cardCb=cb;mouse.down=false;fireTouch=false;if(document.exitPointerLock&&mouse.locked)try{document.exitPointerLock()}catch(_){}setTimeout(()=>$('cardB').focus(),50)}
 $('cardB').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();$('card').hidden=true;const cb=cardCb;cardCb=null;if(cb)cb();else state='play'};
-const DISH=['שקשוקה','פסטה רוזה','ריזוטו פטריות','פרגיות במחבת','דניס במחבת','חביתה פרסית','ניוקי חמאה מרווה','קלמרי במחבת'];
-const CK={pans:[],orders:[],need:3,served:0,t:0,done:null};
-function openCook(need,done){state='cook';CK.need=need;CK.served=0;CK.t=80;CK.done=done;CK.orders=[];while(CK.orders.length<6)CK.orders.push(DISH[Math.floor(Math.random()*DISH.length)]);
- CK.pans=[0,1,2,3,4,5].map(()=>({s:'empty',p:0,dish:''}));$('cook').hidden=false;
+const KID='פסטה ילד',DISH=['ניוקי ריקוטה','ניוקי עננים','פסטה א לימונה','פסטה ארביאטה','ביף בורגיניון','שיפוד שרימפס'];
+/* each dish: seconds on each side and the green part of the bar. The kid's pasta cooks faster, jumps the queue and has its own clock */
+const SPEED={dish:{t1:4.6,t2:4.2,a:[45,72],b:[58,92]},kid:{t1:2.8,t2:2.5,a:[40,82],b:[50,96]}},KIDT=14;
+const CK={pans:[],orders:[],need:3,served:0,t:0,done:null,kidIn:0};
+const spOf=o=>o&&o.kid?SPEED.kid:SPEED.dish;
+function addOrder(o){if(o.kid){let i=0;while(i<CK.orders.length&&CK.orders[i].kid)i++;CK.orders.splice(i,0,o)}else CK.orders.push(o)}
+/* a kid's order comes every 3-4 dishes, never two waiting at once */
+function newOrder(){const busy=CK.orders.some(o=>o.kid)||CK.pans.some(p=>p.s!=='empty'&&p.o&&p.o.kid);if(--CK.kidIn<=0&&!busy){CK.kidIn=3+Math.floor(Math.random()*2);addOrder({d:KID,kid:true,left:KIDT,late:false});return}addOrder({d:DISH[Math.floor(Math.random()*DISH.length)]})}
+function openCook(need,done){state='cook';CK.need=need;CK.served=0;CK.t=80;CK.done=done;CK.orders=[];CK.kidIn=2;
+ CK.pans=[0,1,2,3,4,5].map(()=>({s:'empty',p:0,o:null}));while(CK.orders.length<6)newOrder();$('cook').hidden=false;
  $('pans').innerHTML=CK.pans.map((_,i)=>`<button type="button" class="pan" id="pan${i}"><span class="dn"></span><span class="st"></span><span class="bar"><i></i><b></b></span></button>`).join('');
  CK.pans.forEach((pn,i)=>$('pan'+i).onclick=()=>tapPan(i))}
-function tapPan(i){const p=CK.pans[i];initAudio();
- if(p.s==='empty'){if(!CK.orders.length)return;p.dish=CK.orders.shift();p.s='c1';p.p=0;snd('clang')}
- else if(p.s==='c1'){if(p.p>=45&&p.p<=72){p.s='c2';p.p=0;snd('pan')}else{p.p+=18;toast('מוקדם מדי!',.7)}}
- else if(p.s==='c2'){if(p.p>=58&&p.p<=92){p.s='empty';CK.served++;P.money+=30;snd('pan');toast('הוגש! '+p.dish,.9);if(CK.orders.length<6)CK.orders.push(DISH[Math.floor(Math.random()*DISH.length)]);
+const inZ=(p,z)=>p.p>=z[0]&&p.p<=z[1];
+function tapPan(i){const p=CK.pans[i],k=spOf(p.o);initAudio();
+ if(p.s==='empty'){if(!CK.orders.length)return;p.o=CK.orders.shift();p.s='c1';p.p=0;snd('clang')}
+ else if(p.s==='c1'){if(inZ(p,k.a)){p.s='c2';p.p=0;snd('pan')}else{p.p+=18;toast('מוקדם מדי!',.7)}}
+ else if(p.s==='c2'){if(inZ(p,k.b)){const o=p.o,fast=o.kid&&!o.late;p.s='empty';p.o=null;CK.served++;P.money+=fast?50:30;if(fast)CK.t+=4;snd('pan');toast(fast?'הילד מרוצה! +₪50':'הוגש! '+o.d,.9);if(CK.orders.length<6)newOrder();
    if(CK.served>=CK.need){$('cook').hidden=true;const d=CK.done;CK.done=null;state='card';d&&d()}}else{p.p+=15;toast('עוד לא מוכן',.7)}}
- else if(p.s==='burnt'){CK.orders.unshift(p.dish);p.s='empty';p.p=0}}
-function cookUpdate(dt){CK.t-=dt;if(CK.t<=0){$('cook').hidden=true;fail('השף זרק אותך מהמטבח – יותר מדי מנות התעכבו.');return}
- CK.pans.forEach((p,i)=>{if(p.s==='c1')p.p+=dt*100/4.6;if(p.s==='c2')p.p+=dt*100/4.2;if((p.s==='c1'||p.s==='c2')&&p.p>100){p.s='burnt';snd('hit')}
-  const el=$('pan'+i);if(!el)return;el.className='pan'+(p.s==='c1'&&p.p>=45&&p.p<=72?' flip':p.s==='c2'&&p.p>=58&&p.p<=92?' ready':p.s==='burnt'?' burnt':'');
-  el.querySelector('.dn').textContent=p.s==='empty'?'מחבת פנויה':p.dish;
-  el.querySelector('.st').textContent={empty:CK.orders.length?'הקש להניח מנה':'אין הזמנות',c1:p.p>=45&&p.p<=72?'הפוך עכשיו!':'מטגן…',c2:p.p>=58&&p.p<=92?'הגש עכשיו!':'מבשל…',burnt:'נשרף! הקש לנקות'}[p.s];
-  const z=el.querySelector('.bar i'),n=el.querySelector('.bar b');if(p.s==='c1'){z.style.left='45%';z.style.width='27%'}else if(p.s==='c2'){z.style.left='58%';z.style.width='34%'}else z.style.width='0';n.style.left=clamp(p.p,0,100)+'%';n.style.display=p.s==='c1'||p.s==='c2'?'':'none'});
- $('served').textContent=CK.served;$('need').textContent=CK.need;$('ctime').textContent='זמן: '+Math.ceil(CK.t);$('orders').innerHTML=CK.orders.map(o=>`<span>${o}</span>`).join('')}
+ else if(p.s==='burnt'){const o=p.o;p.s='empty';p.o=null;p.p=0;if(o.kid)addOrder(o);else CK.orders.splice(CK.orders.findIndex(q=>!q.kid)<0?CK.orders.length:CK.orders.findIndex(q=>!q.kid),0,o)}}
+function cookUpdate(dt){CK.t-=dt;for(const o of[...CK.orders,...CK.pans.map(p=>p.o)])if(o&&o.kid&&!o.late&&(o.left-=dt)<=0){o.late=true;CK.t-=6;snd('hit');toast('הילד בוכה! −6 שניות',1.2)}
+ if(CK.t<=0){$('cook').hidden=true;fail('השף זרק אותך מהמטבח – יותר מדי מנות התעכבו.');return}
+ const kt=o=>o.kid?o.late?' · דחוף!':' · '+Math.ceil(o.left):'';
+ CK.pans.forEach((p,i)=>{const k=spOf(p.o);if(p.s==='c1')p.p+=dt*100/k.t1;if(p.s==='c2')p.p+=dt*100/k.t2;if((p.s==='c1'||p.s==='c2')&&p.p>100){p.s='burnt';snd('hit')}
+  const el=$('pan'+i);if(!el)return;const f=p.s==='c1'&&inZ(p,k.a),r=p.s==='c2'&&inZ(p,k.b);el.className='pan'+(p.o&&p.o.kid?' kid':'')+(f?' flip':r?' ready':p.s==='burnt'?' burnt':'');
+  el.querySelector('.dn').textContent=p.s==='empty'?'מחבת פנויה':p.o.d+kt(p.o);
+  el.querySelector('.st').textContent={empty:CK.orders.length?'הקש להניח מנה':'אין הזמנות',c1:f?'הפוך עכשיו!':'מטגן…',c2:r?'הגש עכשיו!':'מבשל…',burnt:'נשרף! הקש לנקות'}[p.s];
+  const z=el.querySelector('.bar i'),n=el.querySelector('.bar b'),g=p.s==='c1'?k.a:p.s==='c2'?k.b:null;if(g){z.style.left=g[0]+'%';z.style.width=g[1]-g[0]+'%'}else z.style.width='0';n.style.left=clamp(p.p,0,100)+'%';n.style.display=g?'':'none'});
+ $('served').textContent=CK.served;$('need').textContent=CK.need;$('ctime').textContent='זמן: '+Math.ceil(CK.t);$('orders').innerHTML=CK.orders.map(o=>`<span${o.kid?' class="kid"':''}>${o.d+kt(o)}</span>`).join('')}
 
 /* ================= world init ================= */
 placeAt(HOME,{x:RT[3][0],y:RT[3][1]});
@@ -1322,7 +1333,7 @@ const wake=()=>{if(document.hidden)return;initAudio();if(AC&&AC.state!=='running
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
 wake();for(const e of['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'])addEventListener(e,wake,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else wake()});setInterval(()=>{try{musTick()}catch(e){console.error(e)}},45);
-window.__g={MUS,MOODS,musBus,musStep,get AC(){return AC},get muted(){return muted},sunDown,BAL,balDown,skipBal:()=>{balDown();while(BAL.on)balUpdate(.1)},LPT,LMX,set night(v){NIGHT=v},setWay:q=>{wayp=q;findRoute()},get way(){return wayp},SHU,driveWork,AP,apPlan,P,M,blds,PR,ED,DRIVE,stream,SHB,SGN,BUSN,mallWalls,STAT:()=>{let t=0,n=0,l=0;for(const c of CHK.values())if(c.buf){t+=c.n/3;n++}for(const c of LCL.values())if(c.buf)l+=c.o[4]/3;return{tris:t,chunks:n,ground:l,spots:SPOTS.length,labels:labels.length,props:PR.size}},KOL,HOME,VILLA,WARE,CAGE,tAt,solid,hitBld,razeBld,update,render,spawnEnemy,toggleCar,openMap,setPitch:v=>{pitch=v},nearRoad,pathBetween,plen,get routeN(){return route.length},set state(v){state=v},clr:()=>{enemies=[]},get dogs(){return dogs},setW:i=>{P.w=i},get enemies(){return enemies},get cars(){return cars},startMission,openCook,get state(){return state},get lock(){return lockTarget},get yaw(){return yaw},get bullets(){return bullets},setYaw:v=>{yaw=v},setCam:m=>{camMode=m}};
+window.__g={CK,DISH,KID,cookUpdate,tapPan,openCook,MUS,MOODS,musBus,musStep,get AC(){return AC},get muted(){return muted},sunDown,BAL,balDown,skipBal:()=>{balDown();while(BAL.on)balUpdate(.1)},LPT,LMX,set night(v){NIGHT=v},setWay:q=>{wayp=q;findRoute()},get way(){return wayp},SHU,driveWork,AP,apPlan,P,M,blds,PR,ED,DRIVE,stream,SHB,SGN,BUSN,mallWalls,STAT:()=>{let t=0,n=0,l=0;for(const c of CHK.values())if(c.buf){t+=c.n/3;n++}for(const c of LCL.values())if(c.buf)l+=c.o[4]/3;return{tris:t,chunks:n,ground:l,spots:SPOTS.length,labels:labels.length,props:PR.size}},KOL,HOME,VILLA,WARE,CAGE,tAt,solid,hitBld,razeBld,update,render,spawnEnemy,toggleCar,openMap,setPitch:v=>{pitch=v},nearRoad,pathBetween,plen,get routeN(){return route.length},set state(v){state=v},clr:()=>{enemies=[]},get dogs(){return dogs},setW:i=>{P.w=i},get enemies(){return enemies},get cars(){return cars},startMission,openCook,get state(){return state},get lock(){return lockTarget},get yaw(){return yaw},get bullets(){return bullets},setYaw:v=>{yaw=v},setCam:m=>{camMode=m}};
 requestAnimationFrame(loop);
 }
 </script>
