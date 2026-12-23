@@ -1,7 +1,7 @@
 /* ================= self driving while the gas is held =================
    follows the yellow route (or the street, when there is no target), brakes for bends, keeps its distance and overtakes; touching the wheel hands control back */
-/* the player's car is five times as fast: its whole drive is worked out in TF small steps a frame, at a fifth of the speed, so every bend and gap is judged as finely as before */
-const TF=5,YAW=4;
+/* the player's car is TF times as fast as the drive was tuned for: it is worked out in NS small steps a frame, at a TF-th of the speed, so every bend and gap is judged as finely as before */
+const TF=2.5,NS=Math.ceil(TF),YAW=2;
 const AP={stop:false,arr:false,Q:[],src:null,t:0,on:false,lead:false,leg:null,legI:-1};
 const apRate=v=>v<60?v/60*2.3:2.3-1.25*Math.min(1,(v-60)/270)-.4*clamp((v-330)/660,0,1);
 /* no target: straight on along the street, through roundabouts */

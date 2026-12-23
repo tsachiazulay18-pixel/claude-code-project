@@ -236,16 +236,16 @@ rep("תגיש את המנות לפני שהן נשרפות.","תגיש את המ
 rep("window.__g={","window.__g={CK,DISH,KID,cookUpdate,tapPan,openCook,")
 open('../index.html','w').write(s)
 
-# ---- five times as fast: the car's drive runs in TF small steps a frame; by hand it steers as it used to at the same speed and picks up speed a little more gently ----
-rep("function drivePlayer(c,thr,st,dt){AP.on=false;if(Math.abs(st)>=.08){c.apM=.35;","""function drivePlayer(c,thr,st,dt){for(let i=0;i<TF&&!c.dead;i++){c.sp/=TF;driveStep(c,thr,st,dt);c.sp*=TF;P.x=c.x;P.y=c.y}}
+# ---- TF times as fast: the car's drive runs in NS small steps a frame; by hand it steers as it used to at the same speed and picks up speed a little more gently ----
+rep("function drivePlayer(c,thr,st,dt){AP.on=false;if(Math.abs(st)>=.08){c.apM=.35;","""function drivePlayer(c,thr,st,dt){for(let i=0;i<NS&&!c.dead;i++){c.sp/=TF;driveStep(c,thr,st,dt*TF/NS);c.sp*=TF;P.x=c.x;P.y=c.y}}
 function driveStep(c,thr,st,dt){AP.on=false;if(Math.abs(st)>=.08){c.apM=.35*TF;""")
-rep(" if(thr>0)c.sp+=(c.sp<0?800:70+250*Math.max(0,1-c.sp/max))*thr*dt;"," const by=AP.on?1:.08+.32*Math.min(1,Math.max(0,c.sp)/200);if(thr>0)c.sp+=(c.sp<0?800:70+250*Math.max(0,1-c.sp/max))*by*thr*dt;")
-rep(":210)*dt;else c.sp*=Math.pow(.6,dt);",":210*(AP.on?1:.07))*dt;else c.sp*=Math.pow(.6,dt);")
-rep("c.sp=Math.max(c.sp,-110);","c.sp=Math.max(c.sp,AP.on?-110:-30);")
+rep(" if(thr>0)c.sp+=(c.sp<0?800:70+250*Math.max(0,1-c.sp/max))*thr*dt;"," const by=AP.on?1:.16+.34*Math.min(1,Math.max(0,c.sp)/200);if(thr>0)c.sp+=(c.sp<0?800:70+250*Math.max(0,1-c.sp/max))*by*thr*dt;")
+rep(":210)*dt;else c.sp*=Math.pow(.6,dt);",":210*(AP.on?1:.28))*dt;else c.sp*=Math.pow(.6,dt);")
+rep("c.sp=Math.max(c.sp,-110);","c.sp=Math.max(c.sp,AP.on?-110:-45);")
 rep("const v=Math.abs(c.sp),rate=v<60?v/60*2.3:2.3-1.25*Math.min(1,(v-60)/270)-.4*Math.max(0,Math.min(1,(v-330)/660));","const v=Math.abs(c.sp),rate=AP.on?apRate(v):apRate(v*TF)/TF;")
 rep("camA+=adiff(camA,c.a)*(1-Math.exp(-dt*5.5))","camA+=adiff(camA,c.a)*(1-Math.exp(-dt*(5.5+Math.min(8,Math.abs(c.sp)/120))))")
 # the others pull over to the right when the player comes up behind or towards them
-rep("function trafficUpdate(c,dt){let e=ED[c.e];","""function trafficUpdate(c,dt){let e=ED[c.e];{const p=P.car;let y=0;if(p&&Math.abs(p.sp)>200){const X=c.x-p.x,Y=c.y-p.y,C=Math.cos(p.a),Z=Math.sin(p.a),f=X*C+Y*Z,d=Math.hypot(X,Y);if(d<700+Math.abs(p.sp)&&(f>-60||d<160))y=1}c.yd=(c.yd||0)+(y-(c.yd||0))*Math.min(1,dt*(y?6:1.5))}""")
+rep("function trafficUpdate(c,dt){let e=ED[c.e];","""function trafficUpdate(c,dt){let e=ED[c.e];{const p=P.car;let y=0;if(p&&Math.abs(p.sp)>(dist(c,p)<420&&(c.yd>.2||AP.on)?15:200)){const X=c.x-p.x,Y=c.y-p.y,C=Math.cos(p.a),Z=Math.sin(p.a),f=X*C+Y*Z,d=Math.hypot(X,Y);if(d<700+Math.abs(p.sp)&&(f>-60||d<160))y=1}c.yd=(c.yd||0)+(y-(c.yd||0))*Math.min(1,dt*(y?6:1.5))}""")
 rep("q=right(p,a,laneOff(c,e));","o0=laneOff(c,e),q=right(p,a,o0+(Math.max(o0,27)-o0)*(c.yd||0));")
 # a car that has pulled over is passed closely without a knock
 rep("d=Math.hypot(dx,dy);if(d<34&&d>0){","d=Math.hypot(dx,dy),nr=(a===P.car||b===P.car)&&Math.max(a.yd||0,b.yd||0)>.5?21:34;if(d<nr&&d>0){")
