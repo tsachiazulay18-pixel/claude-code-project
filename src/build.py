@@ -256,4 +256,23 @@ rep("M.marker=M.cps[M.cp];toast('נקודה '","M.marker=M.cps[M.cp];routeT=0;to
 rep("for(const b of bullets){if(b.o==='p')home(","for(const b of bullets)for(let q=0;q<SHOT&&b.t>0;q++){if(b.o==='p')home(")
 rep("for(const p of projs){p.t-=dt;","for(const p of projs)for(let q=p.k==='r'?SHOT:1;q>0&&p.t!==-1;q--){p.t-=dt;")
 rep("function home(b,rate){","const SHOT=7;\nfunction home(b,rate){")
+# fire, meteors, air strike and nuke stay ahead of a moving car: their target travels with it, further out the faster it goes
+rep("function heavy(w,a,mx,my){","""function lead(){const c=P.car,v=c?Math.max(0,c.sp):0;return v>120?{a:c.a,v}:null}
+function ahead(o,f,s){const l=lead();if(!l)return false;const ca=Math.cos(l.a),sa=Math.sin(l.a);f+=l.v*.6;o.x=P.x+ca*f-sa*s;o.y=P.y+sa*f+ca*s;return true}
+function heavy(w,a,mx,my){const ld=lead();if(ld&&w.k==='flame'){if(Math.abs(adiff(ld.a,a))>.6)a=ld.a;mx=P.x+Math.cos(a)*16;my=P.y+Math.sin(a)*16}""")
+rep("if(w.k==='flame'){for(","if(w.k==='flame'){const far=1+(ld?ld.v*.6/260:0);for(")
+rep("const q=a+rr(-.13,.13),v=rr(330,480);addPart(mx+Math.cos(q)*i*8,my+Math.sin(q)*i*8,","const q=a+rr(-.13,.13)/far,v=rr(330,480)*far;addPart(mx+Math.cos(q)*i*8*far,my+Math.sin(q)*i*8*far,")
+rep("rr(6,12),1.2,rr(0,1),1)}\n","rr(6,12)*Math.sqrt(far),1.2,rr(0,1),1);parts[parts.length-1].fol=1}\n")
+rep("dist(e,P)<270&&Math.abs(adiff(a,Math.atan2(e.y-P.y,e.x-P.x)))<.24","dist(e,P)<270*far&&Math.abs(adiff(a,Math.atan2(e.y-P.y,e.x-P.x)))<.24/far")
+rep("dist(c,P)<260&&Math.abs(adiff(a,Math.atan2(c.y-P.y,c.x-P.x)))<.24","dist(c,P)<260*far&&Math.abs(adiff(a,Math.atan2(c.y-P.y,c.x-P.x)))<.24/far")
+rep("for(let d=45;d<260;d+=28)","for(let d=45;d<260*far;d+=28)")
+rep("if(d>200&&Math.random()<.12)","if(d>260*far-60&&Math.random()<.12)")
+rep("later(1+(i+4)*.13,()=>{const x=p.x+ca*i*75+rr(-20,20),y=p.y+sa*i*75+rr(-20,20);","later(1+(i+4)*.13,()=>{const q={x:p.x+ca*i*75,y:p.y+sa*i*75};ahead(q,520+i*75,0);const x=q.x+rr(-20,20),y=q.y+rr(-20,20);")
+rep("if(w.jet){w.t+=dt;continue}","if(w.jet){w.t+=dt;if(ahead(w,520,0))w.a=P.car.a;continue}")
+rep("later(.5+i*.17,()=>projs.push({k:'mt',x:x-220,y:y-120,tx:x,ty:y,h:60,t:.8,o:'p'}))","later(.5+i*.17,()=>{const q={x,y},f=rr(200,860),s=rr(-330,330),on=ahead(q,f,s);projs.push({k:'mt',x:q.x-220,y:q.y-120,tx:q.x,ty:q.y,h:60,t:.8,o:'p',f,s,on})})")
+rep("tx:p.x,ty:p.y,h:80,t:1.5,o:'p'})","tx:p.x,ty:p.y,h:80,t:1.5,o:'p',f:620,s:0})")
+rep("if(p.k==='mt'){const k=","if(p.k==='mt'){const g={};if(ahead(g,p.f,p.s)){if(p.on){p.x+=g.x-p.tx;p.y+=g.y-p.ty}p.on=true;p.tx=g.x;p.ty=g.y}else p.on=false;const k=")
+rep(" for(const p of projs)for(","""{const X=P.x-(P.ox??P.x),Y=P.y-(P.oy??P.y),ok=P.car&&Math.hypot(X,Y)<300;P.mx=ok?X:0;P.my=ok?Y:0;P.ox=P.x;P.oy=P.y}
+ for(const p of projs)for(""")
+rep("for(const p of parts){p.t-=dt;","for(const p of parts){p.t-=dt;if(p.fol){p.x+=P.mx;p.y+=P.my}")
 open('../index.html','w').write(s)

@@ -715,25 +715,27 @@ function blastAll(x,y,r,dm,r0=0){for(const e of enemies){const d=Math.hypot(e.x-
 function bigBoom(x,y,r,dm){boom(x,y,r/60,1.5,['#555555','#8d8a80']);blastAll(x,y,r,dm)}
 function skyBoom(x,y,r,dm){HH=99;bigBoom(x,y,r,dm);HH=null}
 function aimPoint(a,max,min=150){let d=min;if(lockTarget){d=clamp(dist(lockTarget,P),min,650);return{x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d}}for(;d<max;d+=10){const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(bsolid(tAt(x,y))||enemies.some(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<22)||cars.some(c=>c!==P.car&&!c.gone&&Math.hypot(c.x-x,c.y-y)<22))break}return{x:P.x+Math.cos(a)*d,y:P.y+Math.sin(a)*d}}
-function heavy(w,a,mx,my){const later=(t,f)=>EV.push({t,f}),ca=Math.cos(a),sa=Math.sin(a);
+function lead(){const c=P.car,v=c?Math.max(0,c.sp):0;return v>120?{a:c.a,v}:null}
+function ahead(o,f,s){const l=lead();if(!l)return false;const ca=Math.cos(l.a),sa=Math.sin(l.a);f+=l.v*.6;o.x=P.x+ca*f-sa*s;o.y=P.y+sa*f+ca*s;return true}
+function heavy(w,a,mx,my){const ld=lead();if(ld&&w.k==='flame'){if(Math.abs(adiff(ld.a,a))>.6)a=ld.a;mx=P.x+Math.cos(a)*16;my=P.y+Math.sin(a)*16}const later=(t,f)=>EV.push({t,f}),ca=Math.cos(a),sa=Math.sin(a);
  if(w.k==='launch'){projs.push({k:'r',x:mx,y:my,vx:ca*(w.pl?620:760),vy:sa*(w.pl?620:760),t:1.6,o:'p',d:200,h:1.4,big:w.big,c:w.pl?'#b06bff':'#3a5a2a',pl:w.pl});snd('big')}
  if(w.k==='salvo')for(let i=0;i<6;i++)later(i*.09,()=>{const q=(P.car?viewYaw():P.a)+(i-2.5)*.055;projs.push({k:'r',x:P.x+Math.cos(q)*18,y:P.y+Math.sin(q)*18,vx:Math.cos(q)*640,vy:Math.sin(q)*640,t:1.8,o:'p',d:200,h:1.5,big:120,c:'#9aa08a'});snd('big',.7);P.recoil=1});
- if(w.k==='flame'){for(let i=0;i<5;i++){const q=a+rr(-.13,.13),v=rr(330,480);addPart(mx+Math.cos(q)*i*8,my+Math.sin(q)*i*8,Math.cos(q)*v*4,Math.sin(q)*v*4,rr(.3,.55),i%2?'#ff8a1f':'#ffc23a',rr(6,12),1.2,rr(0,1),1)}
-  for(const e of enemies)if(e.hp>0&&dist(e,P)<270&&Math.abs(adiff(a,Math.atan2(e.y-P.y,e.x-P.x)))<.24&&los(P,e)){if(e.boss)hurtEnemy(e,14,a);else blastEnemy(e,a)}for(const c of cars)if(c!==P.car&&!c.gone&&dist(c,P)<260&&Math.abs(adiff(a,Math.atan2(c.y-P.y,c.x-P.x)))<.24)blastCar(c);
-  for(let d=45;d<260;d+=28){const x=P.x+ca*d,y=P.y+sa*d,w2=bsolid(tAt(x,y));blastArea(x,y,16,22);if(w2)break;if(d>200&&Math.random()<.12)fires.push({x,y,r:40,t:3,o:'p'})}snd('throw',.8)}
+ if(w.k==='flame'){const far=1+(ld?ld.v*.6/260:0);for(let i=0;i<5;i++){const q=a+rr(-.13,.13)/far,v=rr(330,480)*far;addPart(mx+Math.cos(q)*i*8*far,my+Math.sin(q)*i*8*far,Math.cos(q)*v*4,Math.sin(q)*v*4,rr(.3,.55),i%2?'#ff8a1f':'#ffc23a',rr(6,12)*Math.sqrt(far),1.2,rr(0,1),1);parts[parts.length-1].fol=1}
+  for(const e of enemies)if(e.hp>0&&dist(e,P)<270*far&&Math.abs(adiff(a,Math.atan2(e.y-P.y,e.x-P.x)))<.24/far&&los(P,e)){if(e.boss)hurtEnemy(e,14,a);else blastEnemy(e,a)}for(const c of cars)if(c!==P.car&&!c.gone&&dist(c,P)<260*far&&Math.abs(adiff(a,Math.atan2(c.y-P.y,c.x-P.x)))<.24/far)blastCar(c);
+  for(let d=45;d<260*far;d+=28){const x=P.x+ca*d,y=P.y+sa*d,w2=bsolid(tAt(x,y));blastArea(x,y,16,22);if(w2)break;if(d>260*far-60&&Math.random()<.12)fires.push({x,y,r:40,t:3,o:'p'})}snd('throw',.8)}
  if(w.k==='beam'){let L=1300;for(let d=20;d<L;d+=14){const x=P.x+ca*d,y=P.y+sa*d,key=Math.floor(y/T)*MW+Math.floor(x/T);if(x<0||y<0||x>=MW*T||y>=MH*T){L=d;break}for(const o of[...(PR.get(key)||[])])if(o.k==='solid'||Math.hypot(o.x-x,o.y-y)<16)hitProp(o,key);if(BI[key])hitBld(BI[key],22,x,y)}
   const near=o=>{const dx=o.x-P.x,dy=o.y-P.y,f=dx*ca+dy*sa;return f>0&&f<L&&Math.abs(dx*sa-dy*ca)<20};for(const e of enemies)if(e.hp>0&&near(e)){if(e.boss)hurtEnemy(e,70,a);else blastEnemy(e,a)}for(const c of cars)if(c!==P.car&&!c.gone&&near(c))blastCar(c);
   beams.push({x1:mx,y1:my,x2:P.x+ca*L,y2:P.y+sa*L,t:.16,c:'#5ff2ff',w:.16});snd('smg')}
  if(w.k==='tesla'){const f=[...enemies.filter(e=>e.hp>0),...cars.filter(c=>c!==P.car&&!c.gone)].filter(o=>dist(o,P)<750).sort((p,q)=>dist(p,P)-dist(q,P)).slice(0,14);if(!f.length){const p=aimPoint(a,500);f.push(p)}let pr={x:mx,y:my};f.forEach((o,i)=>{const from=pr;later(i*.05,()=>{beams.push({x1:from.x,y1:from.y,x2:o.x,y2:o.y,t:.3,c:'#a9c8ff',w:.12,z:1});HH=rr(1,14);bigBoom(o.x,o.y,70,120);HH=null});pr=o});flash=.35;snd('big')}
- if(w.k==='air'){const p=aimPoint(a,520,260);toast('מטוס בדרך!',1.2);for(let i=-4;i<=4;i++)later(1+(i+4)*.13,()=>{const x=p.x+ca*i*75+rr(-20,20),y=p.y+sa*i*75+rr(-20,20);if(Math.hypot(x-P.x,y-P.y)>90)skyBoom(x,y,130,260)});waves.push({jet:1,x:p.x,y:p.y,a,t:0})}
- if(w.k==='meteor'){const p=aimPoint(a,420,330);toast('מטאורים!',1.4);for(let i=0;i<18;i++){const x=p.x+rr(-330,330),y=p.y+rr(-330,330);later(.5+i*.17,()=>projs.push({k:'mt',x:x-220,y:y-120,tx:x,ty:y,h:60,t:.8,o:'p'}))}}
- if(w.k==='nuke'){const p=aimPoint(a,620,480);toast('פצצת אטום בדרך!',1.4);projs.push({k:'mt',nuke:1,x:p.x,y:p.y,tx:p.x,ty:p.y,h:80,t:1.5,o:'p'})}}
+ if(w.k==='air'){const p=aimPoint(a,520,260);toast('מטוס בדרך!',1.2);for(let i=-4;i<=4;i++)later(1+(i+4)*.13,()=>{const q={x:p.x+ca*i*75,y:p.y+sa*i*75};ahead(q,520+i*75,0);const x=q.x+rr(-20,20),y=q.y+rr(-20,20);if(Math.hypot(x-P.x,y-P.y)>90)skyBoom(x,y,130,260)});waves.push({jet:1,x:p.x,y:p.y,a,t:0})}
+ if(w.k==='meteor'){const p=aimPoint(a,420,330);toast('מטאורים!',1.4);for(let i=0;i<18;i++){const x=p.x+rr(-330,330),y=p.y+rr(-330,330);later(.5+i*.17,()=>{const q={x,y},f=rr(200,860),s=rr(-330,330),on=ahead(q,f,s);projs.push({k:'mt',x:q.x-220,y:q.y-120,tx:q.x,ty:q.y,h:60,t:.8,o:'p',f,s,on})})}}
+ if(w.k==='nuke'){const p=aimPoint(a,620,480);toast('פצצת אטום בדרך!',1.4);projs.push({k:'mt',nuke:1,x:p.x,y:p.y,tx:p.x,ty:p.y,h:80,t:1.5,o:'p',f:620,s:0})}}
 function nukeGo(x,y){flash=.95;shake(1.2);snd('boom');snd('boom');bigBoom(x,y,150,900);waves.push({x,y,r:140,max:760});const pf=(a,q,h,v,sz,vh,c,l)=>addPart(x+Math.cos(a)*q,y+Math.sin(a)*q,Math.cos(a)*v,Math.sin(a)*v,l,c,sz,h,vh,c==='#666666'?0:1);
  for(let i=0;i<16;i++)pf(rr(0,6.28),rr(0,9),1+i*1.5,0,rr(40,54),1.2,i%4?'#ff8a1f':'#666666',rr(4,5.2));
  for(let i=0;i<34;i++){const a=i*2.4;pf(a,rr(20,105),27+rr(-2.5,5),rr(20,60),rr(62,92),1.6,i%4?'#ff8a1f':'#666666',rr(4.4,5.8))}
  for(let i=0;i<20;i++)pf(i/20*6.283,60,2,260,rr(40,60),.3,'#666666',rr(2.5,3.6))}
 function heavyUpdate(dt){boomN=0;flash=Math.max(0,flash-dt*1.5);for(const e of EV){e.t-=dt;if(e.t<=0)e.f()}EV=EV.filter(e=>e.t>0);for(const b of beams)b.t-=dt;beams=beams.filter(b=>b.t>0);
- for(const w of waves){if(w.jet){w.t+=dt;continue}const r0=w.r;w.r+=420*dt;blastAll(w.x,w.y,w.r,900,r0-T)}waves=waves.filter(w=>w.jet?w.t<2.6:w.r<w.max);
+ for(const w of waves){if(w.jet){w.t+=dt;if(ahead(w,520,0))w.a=P.car.a;continue}const r0=w.r;w.r+=420*dt;blastAll(w.x,w.y,w.r,900,r0-T)}waves=waves.filter(w=>w.jet?w.t<2.6:w.r<w.max);
  WP.forEach((w,i)=>{if(!w.re||P.ammo[i]>=w.am)return;w.q=(w.q||0)+dt;if(w.q>=w.re){w.q=0;P.ammo[i]++}})}
 function heavyDraw(){for(const b of beams){let x=b.x1,y=b.y1;const n=b.z?6:1;for(let i=1;i<=n;i++){const k=i/n,j=i<n?26:0,X=b.x1+(b.x2-b.x1)*k+rr(-j,j),Y=b.y1+(b.y2-b.y1)*k+rr(-j,j),l=Math.hypot(X-x,Y-y)*S;dbox((x+X)/2*S,1.4,(y+Y)/2*S,-Math.atan2(Y-y,X-x),l,b.w,b.w,C(b.c),1);x=X;y=Y}}
  for(const w of waves){if(w.jet){const d=(w.t-1.35)*900,x=(w.x+Math.cos(w.a)*d)*S,z=(w.y+Math.sin(w.a)*d)*S,g=C('#3c4147');dbox(x,34,z,-w.a,13,1.5,1.7,g);dbox(x-Math.cos(w.a)*1.5,34,z-Math.sin(w.a)*1.5,-w.a,4,.3,13,g);dbox(x-Math.cos(w.a)*5.5,35.3,z-Math.sin(w.a)*5.5,-w.a,2,2.6,.3,g);continue}
@@ -964,8 +966,9 @@ function update(dt){time+=dt;balUpdate(dt);if(BAL.on)return;if(toastT>0){toastT-
    if(b.t>0)for(const c of cars){if(!c.gone&&(b.o==='p'||!c.dead)&&!b.hit.includes(c)&&!(b.o==='p'&&c===P.car)&&Math.hypot(c.x-b.x,c.y-b.y)<17){if(b.o==='p')blastCar(c);else hurtCar(c,b.d*.5);if(c===P.car&&b.src){P.hitA=Math.atan2(b.src.y-P.y,b.src.x-P.x);P.hitT=1}b.hit.push(c);if(!b.pierce){b.t=0}break}}}
   b.t-=dt}
  bullets=bullets.filter(b=>b.t>0);
+{const X=P.x-(P.ox??P.x),Y=P.y-(P.oy??P.y),ok=P.car&&Math.hypot(X,Y)<300;P.mx=ok?X:0;P.my=ok?Y:0;P.ox=P.x;P.oy=P.y}
  for(const p of projs)for(let q=p.k==='r'?SHOT:1;q>0&&p.t!==-1;q--){p.t-=dt;
-  if(p.k==='mt'){const k=dt/Math.max(p.t+dt,dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.h+=(1-p.h)*k;addPart(p.x,p.y,rr(-12,12),rr(-12,12),.5,Math.random()<.5?'#ff8a1f':'#666666',p.nuke?9:14,p.h,1,1);if(p.t<=0){p.nuke?nukeGo(p.x,p.y):Math.hypot(p.x-P.x,p.y-P.y)>70&&skyBoom(p.x,p.y,120,320);p.t=-1}continue}
+  if(p.k==='mt'){const g={};if(ahead(g,p.f,p.s)){if(p.on){p.x+=g.x-p.tx;p.y+=g.y-p.ty}p.on=true;p.tx=g.x;p.ty=g.y}else p.on=false;const k=dt/Math.max(p.t+dt,dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.h+=(1-p.h)*k;addPart(p.x,p.y,rr(-12,12),rr(-12,12),.5,Math.random()<.5?'#ff8a1f':'#666666',p.nuke?9:14,p.h,1,1);if(p.t<=0){p.nuke?nukeGo(p.x,p.y):Math.hypot(p.x-P.x,p.y-P.y)>70&&skyBoom(p.x,p.y,120,320);p.t=-1}continue}
   if(p.k==='r'){if(p.o==='p')home(p,dt*9);if(p.sl===undefined)p.sl=p.o==='p'&&!lockTarget?Math.tan(pitch):0;p.h=Math.max(.6,p.h+p.sl*Math.hypot(p.vx,p.vy)*S*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;addPart(p.x,p.y,rr(-20,20),rr(-20,20),.5,'#999999',4,p.h,.8);let boom=bsolid(tAt(p.x,p.y))||p.t<=0;
    if(!boom){if(p.o==='p')boom=enemies.some(e=>e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<16);else boom=Math.hypot(P.x-p.x,P.y-p.y)<18;boom=boom||cars.some(c=>!c.dead&&c!==(p.o==='p'?P.car:null)&&Math.hypot(c.x-p.x,c.y-p.y)<18)}
    if(boom){HH=p.h;if(p.big)bigBoom(p.x,p.y,p.big,p.pl?700:240);else explode(p.x,p.y,p.d,110,p.o);HH=null;p.t=-1}}
@@ -976,7 +979,7 @@ function update(dt){time+=dt;balUpdate(dt);if(BAL.on)return;if(toastT>0){toastT-
  for(const f of fires){f.t-=dt;if(Math.random()<.7)addPart(f.x+rr(-f.r,f.r)*.7,f.y+rr(-f.r,f.r)*.7,rr(-10,10),rr(-10,10),.6,Math.random()<.5?'#ff8c1a':'#ffd23a',rr(5,9),.3,3,1);
   for(const e of enemies)if(e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)<f.r)hurtEnemy(e,50*dt,0);if(!P.car&&Math.hypot(P.x-f.x,P.y-f.y)<f.r)hurtPlayer(22*dt,f);for(const c of cars)if(Math.hypot(c.x-f.x,c.y-f.y)<f.r)hurtCar(c,12*dt)}
  fires=fires.filter(f=>f.t>0);
- for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.05,p.h+p.vh*dt);p.vx*=.92;p.vy*=.92;if(!p.em&&p.c!=='#666666'&&p.c!=='#999999')p.vh-=9*dt}parts=parts.filter(p=>p.t>0);
+ for(const p of parts){p.t-=dt;if(p.fol){p.x+=P.mx;p.y+=P.my}p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.05,p.h+p.vh*dt);p.vx*=.92;p.vy*=.92;if(!p.em&&p.c!=='#666666'&&p.c!=='#999999')p.vh-=9*dt}parts=parts.filter(p=>p.t>0);
  for(const d of decals)d.t-=dt;decals=decals.filter(d=>d.t>0);
  for(const p of peds){p.t-=dt;moveCircle(p,Math.cos(p.a)*48*dt,Math.sin(p.a)*48*dt,5)}peds=peds.filter(p=>p.t>0);
  for(const k of pickups){if(k.taken>0){k.taken-=dt;continue}if(k.t!==Infinity)k.t-=dt;
