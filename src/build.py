@@ -252,4 +252,8 @@ rep("d=Math.hypot(dx,dy);if(d<34&&d>0){","d=Math.hypot(dx,dy),nr=(a===P.car||b==
 rep("const push=(34-d)/2,","const push=(nr-d)/2,")
 # a new checkpoint redraws the way at once
 rep("M.marker=M.cps[M.cp];toast('נקודה '","M.marker=M.cps[M.cp];routeT=0;toast('נקודה '")
+# shots fly 7 times as fast, so that no car outruns them: 7 steps a frame keep their range, homing and hits
+rep("for(const b of bullets){if(b.o==='p')home(","for(const b of bullets)for(let q=0;q<SHOT&&b.t>0;q++){if(b.o==='p')home(")
+rep("for(const p of projs){p.t-=dt;","for(const p of projs)for(let q=p.k==='r'?SHOT:1;q>0&&p.t!==-1;q--){p.t-=dt;")
+rep("function home(b,rate){","const SHOT=7;\nfunction home(b,rate){")
 open('../index.html','w').write(s)

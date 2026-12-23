@@ -638,6 +638,7 @@ function driveStep(c,thr,st,dt){AP.on=false;if(Math.abs(st)>=.08){c.apM=.35*TF;c
  for(const k of[.06,.14,.25,.4,.6,.85])for(const g of st<0?[-1,1]:[1,-1])if(go(c.a+k*g)){c.sp*=1-k*.35;return}
  const out=findFree(c.x,c.y);if(carBlocked(c.x,c.y,c.a)){c.x+=(out.x-c.x)*.2;c.y+=(out.y-c.y)*.2}
  if(v>130){c.hp-=Math.min(v,500)*.003;shake(Math.min(v/500,1));snd('crash')}c.sp*=-.2}
+const SHOT=7;
 function home(b,rate){if(b.tg===undefined&&b.o==='p')b.tg=lockTarget;const g=b.tg;if(!g||g.hp<=0)return;const v=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx),n=a+clamp(adiff(a,Math.atan2(g.y-b.y,g.x-b.x)),-rate,rate);b.vx=Math.cos(n)*v;b.vy=Math.sin(n)*v}
 function hurtPlayer(d,from){if(state!=='play'||time<(P.safe||0))return;d=Math.min(d*.3,22);P.calm=0;if(P.ar>0){const a=Math.min(P.ar,d*.7);P.ar-=a;d-=a}P.hp-=d;P.hurt=.35;if(from){P.hitA=Math.atan2(from.y-P.y,from.x-P.x);P.hitT=1}if(P.hp<=0)die()}
 function hurtEnemy(e,d,ang){if(e.hp<=0)return;e.hp-=d;e.hurt=.2;e.alert=true;for(let i=0;i<4;i++)addPart(e.x,e.y,Math.cos(ang)*rr(40,140)+rr(-40,40),Math.sin(ang)*rr(40,140)+rr(-40,40),.4,'#8a0f0f',3,1.2,rr(-1,2));
@@ -955,7 +956,7 @@ function update(dt){time+=dt;balUpdate(dt);if(BAL.on)return;if(toastT>0){toastT-
    if(see&&e.cd<=0&&d<(w.k==='melee'?50:w.k==='rocket'?520:440)){fire(e,ta+(w.k==='rocket'?rr(-.1,.1):rr(-.17,.17)),e.w,'e');e.cd=Math.max(1.1,1/w.r)*rr(2.2,3.6)*(e.boss?.7:1)}}
   for(const o of enemies){if(o!==e&&o.hp>0){const dx=e.x-o.x,dy=e.y-o.y,dd=Math.hypot(dx,dy);if(dd<18&&dd>0)moveCircle(e,dx/dd*(18-dd)*.5,dy/dd*(18-dd)*.5,9)}}}
  enemies=enemies.filter(e=>e.hp>0);
- for(const b of bullets){if(b.o==='p')home(b,dt*16);const n=3,w0=Math.hypot(b.vx,b.vy)*S;for(let s=0;s<n&&b.t>0;s++){b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;b.h=Math.max(.3,b.h+b.sl*w0*dt/n);
+ for(const b of bullets)for(let q=0;q<SHOT&&b.t>0;q++){if(b.o==='p')home(b,dt*16);const n=3,w0=Math.hypot(b.vx,b.vy)*S;for(let s=0;s<n&&b.t>0;s++){b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;b.h=Math.max(.3,b.h+b.sl*w0*dt/n);
    if(b.o==='p'){const key=Math.floor(b.y/T)*MW+Math.floor(b.x/T),l=PR.get(key);if(l&&l.length){const o=l.find(o=>o.k==='solid'||!(b.tg&&b.tg.hp>0)&&Math.hypot(o.x-b.x,o.y-b.y)<11);if(o){hitProp(o,key);b.t=0;break}}if(BI[key])hitBld(BI[key],b.d,b.x,b.y,b.h)}
    if(bsolid(tAt(b.x,b.y))){b.t=0;addPart(b.x,b.y,rr(-60,60),rr(-60,60),.2,'#ffd27a',2,1.3,rr(-2,2),1);break}
    if(b.o==='p'){for(const e of enemies){if(e.hp>0&&!b.hit.includes(e)&&Math.hypot(e.x-b.x,e.y-b.y)<(e.boss?14:11)){blastEnemy(e,Math.atan2(b.vy,b.vx));b.hit.push(e);if(!b.pierce){b.t=0;break}}}}
@@ -963,7 +964,7 @@ function update(dt){time+=dt;balUpdate(dt);if(BAL.on)return;if(toastT>0){toastT-
    if(b.t>0)for(const c of cars){if(!c.gone&&(b.o==='p'||!c.dead)&&!b.hit.includes(c)&&!(b.o==='p'&&c===P.car)&&Math.hypot(c.x-b.x,c.y-b.y)<17){if(b.o==='p')blastCar(c);else hurtCar(c,b.d*.5);if(c===P.car&&b.src){P.hitA=Math.atan2(b.src.y-P.y,b.src.x-P.x);P.hitT=1}b.hit.push(c);if(!b.pierce){b.t=0}break}}}
   b.t-=dt}
  bullets=bullets.filter(b=>b.t>0);
- for(const p of projs){p.t-=dt;
+ for(const p of projs)for(let q=p.k==='r'?SHOT:1;q>0&&p.t!==-1;q--){p.t-=dt;
   if(p.k==='mt'){const k=dt/Math.max(p.t+dt,dt);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.h+=(1-p.h)*k;addPart(p.x,p.y,rr(-12,12),rr(-12,12),.5,Math.random()<.5?'#ff8a1f':'#666666',p.nuke?9:14,p.h,1,1);if(p.t<=0){p.nuke?nukeGo(p.x,p.y):Math.hypot(p.x-P.x,p.y-P.y)>70&&skyBoom(p.x,p.y,120,320);p.t=-1}continue}
   if(p.k==='r'){if(p.o==='p')home(p,dt*9);if(p.sl===undefined)p.sl=p.o==='p'&&!lockTarget?Math.tan(pitch):0;p.h=Math.max(.6,p.h+p.sl*Math.hypot(p.vx,p.vy)*S*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;addPart(p.x,p.y,rr(-20,20),rr(-20,20),.5,'#999999',4,p.h,.8);let boom=bsolid(tAt(p.x,p.y))||p.t<=0;
    if(!boom){if(p.o==='p')boom=enemies.some(e=>e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<16);else boom=Math.hypot(P.x-p.x,P.y-p.y)<18;boom=boom||cars.some(c=>!c.dead&&c!==(p.o==='p'?P.car:null)&&Math.hypot(c.x-p.x,c.y-p.y)<18)}
